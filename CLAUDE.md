@@ -45,6 +45,7 @@ server/
     ShootsNLadders.Api/             HTTP layer: controllers, DTOs, Program.cs, DI setup
       Controllers/
       Dtos/                       request/response shapes (never expose entities directly)
+      Extensions/                 small helpers, e.g. Error → ProblemDetails
     ShootsNLadders.Core/            domain: entities, interfaces, business rules; no dependencies on other projects
       Common/                     shared building blocks (Result, Error)
       Errors/                     the specific errors per feature (e.g. EntryErrors)
@@ -62,7 +63,7 @@ server/
 
 Dependency direction: Api → Core ← Infrastructure (Api also references Infrastructure only to register its classes in `Program.cs`). Core references nothing.
 
-Core and Infrastructure projects exist; the Api and test folders hold `.gitkeep` placeholders until their projects are created. "ShootsNLadders" is the project name (from the folder name "Shoots and laders").
+Core, Infrastructure and Api projects exist; the test folders hold `.gitkeep` placeholders until their projects are created. "ShootsNLadders" is the project name (from the folder name "Shoots and laders").
 
 ## Design decisions
 
@@ -71,8 +72,11 @@ Core and Infrastructure projects exist; the Api and test folders hold `.gitkeep`
 - **Total** (physical + mental + emotional) is a read-only property on the `Entry` entity (`Total => Physical + Mental + Emotional`), computed at runtime and never stored in the database (EF Core ignores it). See `redflags.md` for the possible future fix (SQLite generated column).
 - **Data access:** specific repositories (no generic `IRepository<T>`) + Unit of Work. Interfaces in Core, EF Core implementations in Infrastructure. Repository methods only stage changes; services call `IUnitOfWork.SaveChangesAsync()` once per operation (AppDbContext implements `IUnitOfWork`). Async methods take an optional `CancellationToken`; lists are returned as `IReadOnlyList<T>`; lookups return null when not found.
 - **Service results:** services return a `Result<T>` (success value or an `Error` with a type: Validation, NotFound, Conflict) instead of throwing for expected failures. Controllers map error types to HTTP status codes. `Result`/`Error` live in `Core/Common/`.
-- **Duplicate-save race:** Infrastructure's `SaveChangesAsync` must translate SQLite unique-constraint failures (`DbUpdateException` → `SqliteException` code 19) into Core's `UniqueConstraintException`; services catch it and return the matching Conflict error.
+- **Duplicate-save race:** Infrastructure's `SaveChangesAsync` must translate SQLite unique-constraint failures (`DbUpdateException` → `SqliteException` with extended error code 2067, `SQLITE_CONSTRAINT_UNIQUE`) into Core's `UniqueConstraintException`; services catch it and return the matching Conflict error.
 - **Notes** are trimmed by the service; empty/whitespace notes are stored as null.
+- **DTOs:** sealed records with `init` properties; `required` on every non-optional field (missing JSON fields → 400); data annotations for ranges/lengths using the `Entry` constants. Hand-written mapping (`request.ToInput()`, `EntryResponse.From(entry)`). Responses are minimal: no internal `Id` or `CreatedAt`; the date identifies an entry.
+- **HTTP errors:** every error response is ProblemDetails (RFC 9457) with an extra `code` field. Controllers turn a failed `Result` into a response with `this.Problem(result.Error!)` (`Api/Extensions/ProblemExtensions.cs`): Validation → 400, NotFound → 404, Conflict → 409.
+- **Controllers:** return `ActionResult<T>` with `[ProducesResponseType]` for each status. Creating returns 201 with a `Location` header (`/api/entries/{yyyy-MM-dd}`).
 - **Services have interfaces** (e.g. `IEntryService`) in `Core/Interfaces/`; controllers depend on the interface.
 - **Time:** never call `DateTime.UtcNow` directly; inject .NET's `TimeProvider` so tests can use `FakeTimeProvider`.
 - **Future dates:** rejected if after UTC today + 1 day (see `redflags.md`; per-user time zones in step 5).
@@ -97,4 +101,18 @@ Track known limitations and possible future fixes in `redflags.md`. Add an entry
 
 ## Commands
 
-None yet. Add build, run and test commands here once the project exists.
+Run these from `server/` (the local `dotnet-ef` tool only works inside that folder).
+
+```bash
+dotnet tool restore                                  # first time on a machine: installs dotnet-ef from dotnet-tools.json
+cp .env.example .env                                 # first time: local config (git-ignored)
+
+dotnet build src/ShootsNLadders.Api                  # build everything the API needs
+dotnet run --project src/ShootsNLadders.Api          # start the API on http://localhost:5035
+
+# Database migrations (files live in Infrastructure/Data/Migrations)
+dotnet ef migrations add <Name> --project src/ShootsNLadders.Infrastructure --startup-project src/ShootsNLadders.Api --output-dir Data/Migrations
+dotnet ef database update      --project src/ShootsNLadders.Infrastructure --startup-project src/ShootsNLadders.Api
+```
+
+The development database is `src/ShootsNLadders.Api/shootsnladders.db`: both `dotnet run --project ...` and the EF tools run from the Api project folder, so the relative path in `.env` resolves there.

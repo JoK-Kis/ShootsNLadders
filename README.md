@@ -11,8 +11,8 @@ Work in progress. The backend is being built first, one piece at a time.
 - [x] Core: `Entry` entity, repository and unit-of-work interfaces, `EntryService` business rules
 - [x] Infrastructure: EF Core + SQLite (`AppDbContext`, table configuration, `EntryRepository`)
 - [x] API project and startup configuration (`Program.cs`)
-- [ ] DTOs and `EntriesController` (save and list entries)
-- [ ] First database migration
+- [x] DTOs and `EntriesController` (save and list entries)
+- [x] First database migration
 - [ ] Tests
 
 See the roadmap below for what comes after that.
@@ -43,22 +43,21 @@ Dependencies point inwards: **Api → Core ← Infrastructure**. Core doesn't kn
 
 **Requirements:** .NET 11 SDK (`dotnet --version` should show 11.x).
 
-1. Create `server/.env` (it's git-ignored) with the database connection string:
+```bash
+cd server
+dotnet tool restore            # installs the pinned dotnet-ef tool
+cp .env.example .env           # local config (git-ignored)
+dotnet ef database update --project src/ShootsNLadders.Infrastructure --startup-project src/ShootsNLadders.Api
+dotnet run --project src/ShootsNLadders.Api
+```
 
-   ```bash
-   ConnectionStrings__Default=Data Source=shootsnladders.db
-   ```
+The API listens on `http://localhost:5035`:
 
-2. Build and run the API:
+- `POST /api/entries` logs a day, e.g. `{ "date": "2026-11-28", "physical": 7, "mental": 5, "emotional": 6, "note": "gym day" }`
+- `GET /api/entries` lists all entries, newest first
+- `GET /openapi/v1.json` is the OpenAPI description (development only)
 
-   ```bash
-   cd server/src/ShootsNLadders.Api
-   dotnet run
-   ```
-
-   The API listens on `http://localhost:5035`. In development, the OpenAPI description is at `http://localhost:5035/openapi/v1.json`.
-
-The app refuses to start if `ConnectionStrings__Default` is missing. There are no endpoints and no database migration yet, so the app starts but doesn't do anything useful.
+The app refuses to start if `ConnectionStrings__Default` is missing from `.env`.
 
 ## Configuration
 
