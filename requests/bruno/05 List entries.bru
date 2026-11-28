@@ -1,0 +1,15 @@
+meta {
+  name: 05 List entries
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/entries
+  body: none
+  auth: none
+}
+
+docs {
+  Expect 200 with all entries, newest first.
+}

@@ -1,0 +1,52 @@
+# Requests for the VS Code REST Client extension: click "Send Request" above each one.
+# Start the API first (from server/): dotnet run --project src/ShootsNLadders.Api
+
+@baseUrl = http://localhost:5035
+
+### 1. Create today's entry → 201 Created, total filled in
+POST {{baseUrl}}/api/entries
+Content-Type: application/json
+
+{
+  "date": "{{$localDatetime 'YYYY-MM-DD'}}",
+  "physical": 7,
+  "mental": 5,
+  "emotional": 6,
+  "note": "  gym day  "
+}
+
+### 2. Same day again → 409 Conflict, code "entry.already_exists"
+POST {{baseUrl}}/api/entries
+Content-Type: application/json
+
+{
+  "date": "{{$localDatetime 'YYYY-MM-DD'}}",
+  "physical": 3,
+  "mental": 3,
+  "emotional": 3
+}
+
+### 3. Three days ahead → 400, code "entry.future_date"
+POST {{baseUrl}}/api/entries
+Content-Type: application/json
+
+{
+  "date": "{{$localDatetime 'YYYY-MM-DD' 3 d}}",
+  "physical": 7,
+  "mental": 5,
+  "emotional": 6
+}
+
+### 4. Rating out of range → 400 validation error on "Physical"
+POST {{baseUrl}}/api/entries
+Content-Type: application/json
+
+{
+  "date": "{{$localDatetime 'YYYY-MM-DD' -1 d}}",
+  "physical": 15,
+  "mental": 5,
+  "emotional": 6
+}
+
+### 5. List all entries → 200, newest first
+GET {{baseUrl}}/api/entries
