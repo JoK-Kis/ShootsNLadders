@@ -25,6 +25,13 @@ A daily check-in: each user rates how they feel from 1–10 in three categories 
 
 A 2017 MacBook Pro (i5), wiped and running Ubuntu Server as a dedicated server. Public access through router port forwarding, DuckDNS and Let's Encrypt HTTPS (likely through Caddy). Before deploying, check that the ISP gives a real public IP (not CGNAT).
 
+**Deployment uses Docker + Docker Compose** (decided 2026-11-28): the API and Caddy run as containers on the server, started with `docker compose up`. Details to decide in step 8:
+- Image build: .NET's built-in container publishing (`dotnet publish /t:PublishContainer`) vs a hand-written Dockerfile.
+- The server is Intel (x64) while the dev Mac is Apple Silicon (ARM): images must be built for `linux/amd64`.
+- The SQLite file must live on a Docker volume (otherwise rebuilding the container deletes the data); backups copy that volume's file.
+- How the migration bundle runs (e.g. a one-off container before the API starts).
+- Config: Compose's `env_file:` reads the same `.env` format, replacing systemd `EnvironmentFile=`.
+
 ## Feature roadmap
 
 1. Skeleton: rough file layout only
@@ -83,7 +90,7 @@ Core, Infrastructure and Api projects exist; the test folders hold `.gitkeep` pl
 - **Member order in classes:** data first (fields, then properties), then constructors, then methods. Group with `// ---- Data ----` / `// ---- Construction ----` comments where it helps.
 - **EF Core table rules:** one `IEntityTypeConfiguration<T>` class per entity in `Infrastructure/Data/Configurations/`, picked up with `ApplyConfigurationsFromAssembly`. No EF attributes in Core.
 - **Schema changes:** EF Core migrations. Development: `dotnet ef migrations add <Name>` then `dotnet ef database update`. Production: a migration bundle (`dotnet ef migrations bundle --runtime linux-x64 --self-contained`) run during deploy, after backing up the database file.
-- **Configuration:** `appsettings.json` (committed) holds settings that are the same everywhere and not secret. `server/.env` (git-ignored) holds per-machine values and secrets, e.g. `ConnectionStrings__Default`; its keys are listed in the committed `server/.env.example`. No `appsettings.Development.json`. Development loads `.env` with the DotNetEnv package (`Env.TraversePath().NoClobber().Load()`); production uses systemd `EnvironmentFile=`. The app must refuse to start if `ConnectionStrings:Default` is missing.
+- **Configuration:** `appsettings.json` (committed) holds settings that are the same everywhere and not secret. `server/.env` (git-ignored) holds per-machine values and secrets, e.g. `ConnectionStrings__Default`; its keys are listed in the committed `server/.env.example`. No `appsettings.Development.json`. Development loads `.env` with the DotNetEnv package (`Env.TraversePath().NoClobber().Load()`); production passes it to the container with Docker Compose `env_file:`. The app must refuse to start if `ConnectionStrings:Default` is missing.
 - **Dependency injection:** all registrations are written directly in the Api's `Program.cs` (no `AddInfrastructure()` extension, no assembly scanning). Plain `AddDbContext<AppDbContext>` (no pooling). The connection string is read and checked in `Program.cs`, then passed to EF Core as a plain string.
 - **`IUnitOfWork` registration:** `AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>())` so it is the same instance the repositories use. Never `AddScoped<IUnitOfWork, AppDbContext>()` (creates a second context; saves silently do nothing).
 - **Lifetimes:** scoped for anything that touches the database (`AppDbContext`, `IUnitOfWork`, repositories, services). Singleton only for things with no per-request/per-user state whose dependencies are all singletons (e.g. `TimeProvider.System`, later config, HTTP clients, background jobs). Never let a singleton depend on a scoped service (captive dependency).

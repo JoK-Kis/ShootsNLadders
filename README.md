@@ -24,7 +24,7 @@ See the roadmap below for what comes after that.
 | Backend | C# / .NET 11, ASP.NET Core Web API (controllers) |
 | Database | SQLite through EF Core 11 |
 | Frontend (later) | React + Vite + TypeScript as an installable web app (PWA) |
-| Hosting (later) | A 2017 MacBook Pro running Ubuntu Server, behind Caddy (HTTPS), DuckDNS and port forwarding |
+| Hosting (later) | Docker Compose on a 2017 MacBook Pro running Ubuntu Server, behind Caddy (HTTPS), DuckDNS and port forwarding |
 
 ## Project layout
 
@@ -62,7 +62,7 @@ The app refuses to start if `ConnectionStrings__Default` is missing from `.env`.
 ## Configuration
 
 - `appsettings.json` (committed): settings that are the same everywhere and not secret, like logging levels.
-- `server/.env` (git-ignored): per-machine values and secrets, like the connection string. Loaded with the DotNetEnv package in development. In production, systemd's `EnvironmentFile=` loads it instead.
+- `server/.env` (git-ignored): per-machine values and secrets, like the connection string. Loaded with the DotNetEnv package in development. In production, Docker Compose passes it to the container with `env_file:`.
 
 ## Roadmap
 
