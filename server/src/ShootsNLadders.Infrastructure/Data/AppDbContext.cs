@@ -1,17 +1,22 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using ShootsNLadders.Core.Common;
 using ShootsNLadders.Core.Entities;
 using ShootsNLadders.Core.Interfaces;
+using ShootsNLadders.Infrastructure.Identity;
 
 namespace ShootsNLadders.Infrastructure.Data;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
-    : DbContext(options), IUnitOfWork
+    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IUnitOfWork
 {
     private const int SqliteConstraintUnique = 2067;
 
     public DbSet<Entry> Entries => Set<Entry>();
+
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -29,5 +34,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
-        => modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
 }

@@ -1,8 +1,10 @@
 using DotNetEnv;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ShootsNLadders.Core.Interfaces;
 using ShootsNLadders.Core.Services;
 using ShootsNLadders.Infrastructure.Data;
+using ShootsNLadders.Infrastructure.Identity;
 using ShootsNLadders.Infrastructure.Repositories;
 
 Env.TraversePath().NoClobber().Load();
@@ -28,7 +30,24 @@ builder.Services.AddScoped<IEntryService, EntryService>();
 
 builder.Services.AddSingleton(TimeProvider.System);
 
+builder.Services.AddOptions<JwtOptions>()
+    .BindConfiguration(JwtOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<AccessTokenGenerator>();
+
+builder.Services.AddIdentityCore<AppUser>()
+    .AddRoles<IdentityRole<Guid>>()
+    .AddEntityFrameworkStores<AppDbContext>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<AdminSeeder>();
+
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<AdminSeeder>().SeedAsync();
+}
 
 if (app.Environment.IsDevelopment())
 {

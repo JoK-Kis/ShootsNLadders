@@ -64,3 +64,35 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Limitation:** response size grows with history.
 - **Possible fix:** paging, or weekly/monthly averages for long ranges.
 - **Revisit when:** all-history graphs feel slow on a phone.
+
+## Encryption is not zero-knowledge
+
+- **Now (planned, step 5):** notes and ratings are encrypted in the database, but the server holds the keys and decrypts them.
+- **Why:** keeps server-side validation, insights and ML.NET possible; no data loss when a user forgets their password.
+- **Limitation:** someone with root on the server and access to the keys (i.e. the admin) can still decrypt. Dates are plain text, so *when* someone logged is visible. Rating ranges can't be enforced by a database check constraint on ciphertext; only C# validation guards them.
+- **Possible fix:** end-to-end encryption with a key derived from the user's password (server stores only ciphertext), at the cost of server-side insights and password-loss recovery.
+- **Revisit when:** users need a technical guarantee rather than a policy promise.
+
+## No grace period for concurrent refreshes
+
+- **Now:** a refresh token works exactly once. If two refreshes send the same token at the same time, the second looks like a replay and the session is revoked.
+- **Why:** strict reuse detection; the frontend makes sure only one refresh runs at a time.
+- **Limitation:** two separate browser tabs refreshing together can log the user out.
+- **Possible fix:** also accept the previous secret for ~30 seconds after a rotation (`PreviousSecretHash` + `RotatedAt` columns).
+- **Revisit when:** users report unexpected logouts.
+
+## Expired sessions are never deleted
+
+- **Now:** expired or revoked `UserSession` rows stay in the database.
+- **Why:** roughly one row per login per 30 days; harmless at our size.
+- **Limitation:** the table grows slowly forever.
+- **Possible fix:** a background job that deletes sessions expired or revoked more than N days ago.
+- **Revisit when:** step 7 adds background workers.
+
+## No per-account lockout
+
+- **Now:** failed logins are only limited per IP (5/min). Identity's account lockout is off.
+- **Why:** nobody can lock a friend out on purpose, and no lockout message reveals which usernames exist.
+- **Limitation:** a distributed attack (many IPs) can keep guessing one account's password. Password rules are still Identity's defaults.
+- **Possible fix:** a strong minimum password length (to be discussed), or per-account growing delays instead of a hard lock.
+- **Revisit when:** deciding password rules, or before exposing the server publicly (step 9).

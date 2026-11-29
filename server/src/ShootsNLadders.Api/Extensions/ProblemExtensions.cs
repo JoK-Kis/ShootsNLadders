@@ -12,6 +12,7 @@ public static class ProblemExtensions
             ErrorType.Validation => (StatusCodes.Status400BadRequest, "Validation failed"),
             ErrorType.NotFound => (StatusCodes.Status404NotFound, "Not found"),
             ErrorType.Conflict => (StatusCodes.Status409Conflict, "Conflict"),
+            ErrorType.Unauthorized => (StatusCodes.Status401Unauthorized, "Unauthorized"),
             _ => (StatusCodes.Status500InternalServerError, "Unexpected error"),
         };
 
