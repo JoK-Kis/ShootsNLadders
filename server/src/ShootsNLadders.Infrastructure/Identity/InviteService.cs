@@ -11,11 +11,11 @@ public sealed class InviteService(AppDbContext db, TimeProvider time) : IInviteS
 {
     public async Task<CreatedInvite> CreateAsync(CancellationToken ct = default)
     {
-        var code = InviteCodes.Generate();
+        var code = OneTimeCodes.Generate();
         var invite = new Invite
         {
             Id = Guid.NewGuid(),
-            CodeHash = InviteCodes.Hash(code),
+            CodeHash = OneTimeCodes.Hash(code),
             CreatedAt = time.GetUtcNow().UtcDateTime,
         };
 

@@ -20,13 +20,15 @@ public sealed class AuthService(
     TimeProvider time) : IAuthService
 {
     private const int SecretLength = 32;
+    private const int RecoveryCodeCount = 8;
+    private static readonly TimeSpan AdminResetCodeLifetime = TimeSpan.FromHours(24);
 
-    public async Task<Result<AuthTokens>> RegisterAsync(RegisterInput input, CancellationToken ct = default)
+    public async Task<Result<Registration>> RegisterAsync(RegisterInput input, CancellationToken ct = default)
     {
-        var codeHash = InviteCodes.Hash(input.InviteCode);
+        var codeHash = OneTimeCodes.Hash(input.InviteCode);
         var invite = await db.Invites.FirstOrDefaultAsync(i => i.CodeHash == codeHash, ct);
         if (invite is null || invite.UsedAt is not null)
-            return Result<AuthTokens>.Failure(AuthErrors.InvalidInvite);
+            return Result<Registration>.Failure(AuthErrors.InvalidInvite);
 
         var now = time.GetUtcNow().UtcDateTime;
         var user = new AppUser { Id = Guid.NewGuid(), UserName = input.UserName };
@@ -41,17 +43,19 @@ public sealed class AuthService(
         }
         catch (DbUpdateConcurrencyException)
         {
-            return Result<AuthTokens>.Failure(AuthErrors.InvalidInvite);
+            return Result<Registration>.Failure(AuthErrors.InvalidInvite);
         }
         catch (UniqueConstraintException)
         {
-            return Result<AuthTokens>.Failure(AuthErrors.UserNameTaken);
+            return Result<Registration>.Failure(AuthErrors.UserNameTaken);
         }
 
         if (!created.Succeeded)
-            return Result<AuthTokens>.Failure(ToError(created.Errors));
+            return Result<Registration>.Failure(ToError(created.Errors));
 
-        return Result<AuthTokens>.Success(await StartSessionAsync(user, now, ct));
+        var recoveryCodes = AddRecoveryCodes(user.Id, now, RecoveryCodeCount, expiresAt: null);
+        var tokens = await StartSessionAsync(user, now, ct);
+        return Result<Registration>.Success(new Registration(tokens, recoveryCodes));
     }
 
     public async Task<Result<AuthTokens>> LoginAsync(LoginInput input, CancellationToken ct = default)
@@ -107,6 +111,104 @@ public sealed class AuthService(
         }
 
         return Result.Success();
+    }
+
+    public async Task<Result<AuthTokens>> ResetPasswordAsync(ResetPasswordInput input, CancellationToken ct = default)
+    {
+        var user = await users.FindByNameAsync(input.UserName);
+        if (user is null)
+            return Result<AuthTokens>.Failure(AuthErrors.InvalidRecoveryCode);
+
+        var now = time.GetUtcNow().UtcDateTime;
+        var codeHash = OneTimeCodes.Hash(input.RecoveryCode);
+        var code = await db.RecoveryCodes.FirstOrDefaultAsync(
+            c => c.UserId == user.Id && c.CodeHash == codeHash && (c.ExpiresAt == null || c.ExpiresAt > now), ct);
+        if (code is null)
+            return Result<AuthTokens>.Failure(AuthErrors.InvalidRecoveryCode);
+
+        var passwordError = await ValidatePasswordAsync(user, input.NewPassword);
+        if (passwordError is not null)
+            return Result<AuthTokens>.Failure(passwordError);
+
+        db.RecoveryCodes.Remove(code);
+        await RevokeAllSessionsAsync(user.Id, now, ct);
+        user.PasswordHash = users.PasswordHasher.HashPassword(user, input.NewPassword);
+
+        // Saves the password, the used code and the revoked sessions together; fails if the code was used meanwhile.
+        var updated = await users.UpdateSecurityStampAsync(user);
+        if (!updated.Succeeded)
+            return Result<AuthTokens>.Failure(AuthErrors.InvalidRecoveryCode);
+
+        return Result<AuthTokens>.Success(await StartSessionAsync(user, now, ct));
+    }
+
+    public async Task<Result<IReadOnlyList<string>>> RegenerateRecoveryCodesAsync(
+        Guid userId, string password, CancellationToken ct = default)
+    {
+        var user = await users.FindByIdAsync(userId.ToString());
+        if (user is null || !await users.CheckPasswordAsync(user, password))
+            return Result<IReadOnlyList<string>>.Failure(AuthErrors.PasswordIncorrect);
+
+        var oldCodes = await db.RecoveryCodes.Where(c => c.UserId == userId && c.ExpiresAt == null).ToListAsync(ct);
+        db.RecoveryCodes.RemoveRange(oldCodes);
+
+        var codes = AddRecoveryCodes(userId, time.GetUtcNow().UtcDateTime, RecoveryCodeCount, expiresAt: null);
+        await db.SaveChangesAsync(ct);
+        return Result<IReadOnlyList<string>>.Success(codes);
+    }
+
+    public async Task<Result<IssuedResetCode>> IssueResetCodeAsync(string userName, CancellationToken ct = default)
+    {
+        var user = await users.FindByNameAsync(userName);
+        if (user is null)
+            return Result<IssuedResetCode>.Failure(AuthErrors.UserNotFound);
+
+        var now = time.GetUtcNow().UtcDateTime;
+        var expiresAt = now + AdminResetCodeLifetime;
+        var code = AddRecoveryCodes(user.Id, now, count: 1, expiresAt)[0];
+        await db.SaveChangesAsync(ct);
+        return Result<IssuedResetCode>.Success(new IssuedResetCode(code, expiresAt));
+    }
+
+    private List<string> AddRecoveryCodes(Guid userId, DateTime now, int count, DateTime? expiresAt)
+    {
+        var codes = new List<string>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var code = OneTimeCodes.Generate();
+            codes.Add(code);
+            db.RecoveryCodes.Add(new RecoveryCode
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                CodeHash = OneTimeCodes.Hash(code),
+                CreatedAt = now,
+                ExpiresAt = expiresAt,
+            });
+        }
+
+        return codes;
+    }
+
+    private async Task<Error?> ValidatePasswordAsync(AppUser user, string password)
+    {
+        var errors = new List<IdentityError>();
+        foreach (var validator in users.PasswordValidators)
+        {
+            var result = await validator.ValidateAsync(users, user, password);
+            errors.AddRange(result.Errors);
+        }
+
+        return errors.Count == 0
+            ? null
+            : AuthErrors.WeakPassword(string.Join(" ", errors.Select(e => e.Description)));
+    }
+
+    private async Task RevokeAllSessionsAsync(Guid userId, DateTime now, CancellationToken ct)
+    {
+        var sessions = await db.UserSessions.Where(s => s.UserId == userId && s.RevokedAt == null).ToListAsync(ct);
+        foreach (var session in sessions)
+            session.RevokedAt = now;
     }
 
     private async Task<AuthTokens> StartSessionAsync(AppUser user, DateTime now, CancellationToken ct)

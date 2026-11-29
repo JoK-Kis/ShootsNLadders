@@ -18,6 +18,10 @@ body:json {
   }
 }
 
+script:post-response {
+  if (res.status === 200) bru.setVar("recoveryCode", res.body.recoveryCodes[0]);
+}
+
 docs {
   Run 16 first. Expect 200 with an access token; running it again gives auth.invalid_invite.
 }

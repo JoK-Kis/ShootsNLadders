@@ -24,6 +24,21 @@ public static class AuthErrors
         "The invite code is invalid, already used or expired.",
         ErrorType.Validation);
 
+    public static readonly Error InvalidRecoveryCode = new(
+        "auth.invalid_recovery_code",
+        "Invalid username or recovery code.",
+        ErrorType.Unauthorized);
+
+    public static readonly Error PasswordIncorrect = new(
+        "auth.password_incorrect",
+        "The current password is incorrect.",
+        ErrorType.Validation);
+
+    public static readonly Error UserNotFound = new(
+        "auth.user_not_found",
+        "No user exists with this username.",
+        ErrorType.NotFound);
+
     public static Error InvalidUserName(string details) => new(
         "auth.invalid_username",
         details,

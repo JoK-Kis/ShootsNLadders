@@ -1,0 +1,21 @@
+meta {
+  name: 20 New recovery codes
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/api/auth/recovery-codes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "password": "{{password}}"
+  }
+}
+
+docs {
+  Logged in. Expect 200 with 8 new codes; the old ones stop working.
+}

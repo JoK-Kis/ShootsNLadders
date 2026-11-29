@@ -3,7 +3,7 @@ using System.Text;
 
 namespace ShootsNLadders.Infrastructure.Identity;
 
-public static class InviteCodes
+public static class OneTimeCodes
 {
     private const string Alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     private const int Length = 12;

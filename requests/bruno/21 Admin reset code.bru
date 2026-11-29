@@ -1,0 +1,19 @@
+meta {
+  name: 21 Admin reset code
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/api/admin/users/friend1/reset-code
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  if (res.status === 200) bru.setVar("recoveryCode", res.body.code);
+}
+
+docs {
+  Admin only. Expect 200 with a code valid for 24 hours, saved to recoveryCode for 19.
+}

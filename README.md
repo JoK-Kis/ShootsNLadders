@@ -17,7 +17,8 @@ Work in progress. The backend is being built first, one piece at a time.
 - [x] Graph data: filter entries by date range (`?from=&to=`)
 - [x] Login, refresh and logout (JWT access token + rotating refresh cookie); entries are private per user
 - [x] Invite codes and registration
-- [ ] Password reset, rate limiting, per-user time zones, encryption
+- [x] Password reset with recovery codes and admin reset codes
+- [ ] Rate limiting, per-user time zones, encryption
 - [ ] Tests
 
 See the roadmap below for what comes after that.
@@ -61,6 +62,8 @@ The API listens on `http://localhost:5035`:
 - `POST /api/auth/login` with `{ "userName": "...", "password": "..." }` returns `{ accessToken, accessTokenExpiresAt }` and sets an HttpOnly `refresh_token` cookie
 - `POST /api/auth/refresh` returns a new access token (and rotates the cookie); `POST /api/auth/logout` ends the session
 - `POST /api/auth/register` with `{ "userName", "password", "inviteCode" }` creates an account (invite required) and logs in
+- `POST /api/auth/register` also returns 8 one-time `recoveryCodes`; `POST /api/auth/reset-password` with `{ "userName", "recoveryCode", "newPassword" }` resets a forgotten password; `POST /api/auth/recovery-codes` with `{ "password" }` (logged in) issues new codes
+- Admin only: `POST /api/admin/users/{userName}/reset-code` issues a reset code valid for 24 hours
 - Admin only: `POST /api/admin/invites` creates a single-use invite (the code is shown once), `GET /api/admin/invites` lists them, `DELETE /api/admin/invites/{id}` revokes an unused one
 - All `/api/entries` endpoints need `Authorization: Bearer <accessToken>` and only see the logged-in user's entries
 

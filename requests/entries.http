@@ -138,3 +138,26 @@ Content-Type: application/json
   "password": "Change-me1",
   "inviteCode": "{{invite.response.body.code}}"
 }
+
+### 17. Reset a forgotten password with a recovery code → 200, all other sessions end
+POST {{baseUrl}}/api/auth/reset-password
+Content-Type: application/json
+
+{
+  "userName": "friend1",
+  "recoveryCode": "XXXX-XXXX-XXXX",
+  "newPassword": "Change-me2"
+}
+
+### 18. New recovery codes (logged in, needs the current password) → 200 with 8 codes
+POST {{baseUrl}}/api/auth/recovery-codes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "password": "{{$dotenv API_PASSWORD}}"
+}
+
+### 19. Admin: reset code for a user → 200, valid 24 hours
+POST {{baseUrl}}/api/admin/users/friend1/reset-code
+Authorization: Bearer {{token}}
