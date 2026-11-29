@@ -2,9 +2,6 @@ using ShootsNLadders.Core.Common;
 
 namespace ShootsNLadders.Core.Errors;
 
-/// <summary>
-/// Every expected failure for entries, defined once and reused by the service and tests.
-/// </summary>
 public static class EntryErrors
 {
     public static readonly Error AlreadyExists = new(

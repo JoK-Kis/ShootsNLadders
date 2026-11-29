@@ -9,6 +9,7 @@
 - **Backend first.** Do not build any frontend or UI until jacob says the design is decided.
 - **Small steps.** Build bottom-up, one feature at a time. Write one file at a time (or a few only if they're the same kind, e.g. two DTOs) and wait for jacob's approval before the next. Keep plans high-level and decide details only when building each step.
 - This is a personal learning project (C# / .NET practice). Explain the patterns you use.
+- **Comments only where necessary.** No doc comments or comments that restate the code. Only a short one-line comment for a non-obvious *why* (a gotcha, a workaround, a link to `redflags.md`). Suggest each comment to jacob with the reason it's needed instead of adding it silently. Explanations go in the chat, not the code.
 
 ## What the app is
 
@@ -88,7 +89,7 @@ Core, Infrastructure and Api projects exist; the test folders hold `.gitkeep` pl
 - **Services have interfaces** (e.g. `IEntryService`) in `Core/Interfaces/`; controllers depend on the interface.
 - **Time:** never call `DateTime.UtcNow` directly; inject .NET's `TimeProvider` so tests can use `FakeTimeProvider`.
 - **Future dates:** rejected if after UTC today + 1 day (see `redflags.md`; per-user time zones in step 5).
-- **Member order in classes:** data first (fields, then properties), then constructors, then methods. Group with `// ---- Data ----` / `// ---- Construction ----` comments where it helps.
+- **Member order in classes:** data first (fields, then properties), then constructors, then methods. No section-header comments.
 - **EF Core table rules:** one `IEntityTypeConfiguration<T>` class per entity in `Infrastructure/Data/Configurations/`, picked up with `ApplyConfigurationsFromAssembly`. No EF attributes in Core.
 - **Schema changes:** EF Core migrations. Development: `dotnet ef migrations add <Name>` then `dotnet ef database update`. Production: a migration bundle (`dotnet ef migrations bundle --runtime linux-x64 --self-contained`) run during deploy, after backing up the database file.
 - **Configuration:** `appsettings.json` (committed) holds settings that are the same everywhere and not secret. `server/.env` (git-ignored) holds per-machine values and secrets, e.g. `ConnectionStrings__Default`; its keys are listed in the committed `server/.env.example`. No `appsettings.Development.json`. Development loads `.env` with the DotNetEnv package (`Env.TraversePath().NoClobber().Load()`); production passes it to the container with Docker Compose `env_file:`. The app must refuse to start if `ConnectionStrings:Default` is missing.
