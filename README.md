@@ -19,7 +19,8 @@ Work in progress. The backend is being built first, one piece at a time.
 - [x] Invite codes and registration
 - [x] Password reset with recovery codes and admin reset codes
 - [x] Rate limiting per endpoint group (unassigned endpoints get the strictest limit)
-- [ ] Per-user time zones, encryption
+- [x] Per-user time zones (no logging days that haven't started for you yet)
+- [ ] Encryption of notes and ratings
 - [ ] Tests
 
 See the roadmap below for what comes after that.
@@ -62,8 +63,9 @@ The API listens on `http://localhost:5035`:
 
 - `POST /api/auth/login` with `{ "userName": "...", "password": "..." }` returns `{ accessToken, accessTokenExpiresAt }` and sets an HttpOnly `refresh_token` cookie
 - `POST /api/auth/refresh` returns a new access token (and rotates the cookie); `POST /api/auth/logout` ends the session
-- `POST /api/auth/register` with `{ "userName", "password", "inviteCode" }` creates an account (invite required) and logs in
+- `POST /api/auth/register` with `{ "userName", "password", "inviteCode", "timeZone" }` (IANA id like `Europe/Vilnius`) creates an account (invite required) and logs in
 - `POST /api/auth/register` also returns 8 one-time `recoveryCodes`; `POST /api/auth/reset-password` with `{ "userName", "recoveryCode", "newPassword" }` resets a forgotten password; `POST /api/auth/recovery-codes` with `{ "password" }` (logged in) issues new codes
+- `PUT /api/me/time-zone` with `{ "timeZone": "Europe/Vilnius" }` changes your time zone (decides what "today" is for you)
 - Admin only: `POST /api/admin/users/{userName}/reset-code` issues a reset code valid for 24 hours
 - Admin only: `POST /api/admin/invites` creates a single-use invite (the code is shown once), `GET /api/admin/invites` lists them, `DELETE /api/admin/invites/{id}` revokes an unused one
 - All `/api/entries` endpoints need `Authorization: Bearer <accessToken>` and only see the logged-in user's entries

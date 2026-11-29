@@ -49,6 +49,7 @@ builder.Services.AddIdentityCore<AppUser>()
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<AdminSeeder>();
 builder.Services.AddScoped<IInviteService, InviteService>();
+builder.Services.AddScoped<IUserProfileService, UserProfileService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)

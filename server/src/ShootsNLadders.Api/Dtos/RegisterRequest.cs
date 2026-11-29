@@ -13,5 +13,8 @@ public sealed record RegisterRequest
     [MaxLength(32)]
     public required string InviteCode { get; init; }
 
-    public RegisterInput ToInput() => new(UserName, Password, InviteCode);
+    [MaxLength(100)]
+    public required string TimeZone { get; init; }
+
+    public RegisterInput ToInput() => new(UserName, Password, InviteCode, TimeZone);
 }

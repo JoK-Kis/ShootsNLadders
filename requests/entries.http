@@ -136,7 +136,8 @@ Content-Type: application/json
 {
   "userName": "friend1",
   "password": "Change-me1",
-  "inviteCode": "{{invite.response.body.code}}"
+  "inviteCode": "{{invite.response.body.code}}",
+  "timeZone": "Europe/Vilnius"
 }
 
 ### 17. Reset a forgotten password with a recovery code → 200, all other sessions end
@@ -161,3 +162,12 @@ Content-Type: application/json
 ### 19. Admin: reset code for a user → 200, valid 24 hours
 POST {{baseUrl}}/api/admin/users/friend1/reset-code
 Authorization: Bearer {{token}}
+
+### 20. Change your time zone → 204
+PUT {{baseUrl}}/api/me/time-zone
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "timeZone": "Europe/Vilnius"
+}

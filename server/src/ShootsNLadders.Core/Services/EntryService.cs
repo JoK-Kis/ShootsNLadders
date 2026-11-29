@@ -9,15 +9,16 @@ namespace ShootsNLadders.Core.Services;
 public sealed class EntryService(
     IEntryRepository entries,
     IUnitOfWork unitOfWork,
+    IUserProfileService profiles,
     TimeProvider time) : IEntryService
 {
     public async Task<Result<Entry>> CreateAsync(Guid userId, CreateEntryInput input, CancellationToken ct = default)
     {
         var now = time.GetUtcNow().UtcDateTime;
 
-        // +1 day for time zones ahead of UTC (see redflags.md).
-        var latestAllowedDate = DateOnly.FromDateTime(now).AddDays(1);
-        if (input.Date > latestAllowedDate)
+        var zone = await profiles.GetTimeZoneAsync(userId, ct);
+        var localToday = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, zone));
+        if (input.Date > localToday)
             return Result<Entry>.Failure(EntryErrors.FutureDate);
 
         if (await entries.GetByDateAsync(userId, input.Date, ct) is not null)

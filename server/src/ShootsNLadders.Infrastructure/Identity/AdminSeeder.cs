@@ -23,7 +23,11 @@ public sealed class AdminSeeder(
         if (await users.FindByNameAsync(userName) is not null)
             return;
 
-        var admin = new AppUser { UserName = userName };
+        var timeZone = configuration["Admin:TimeZone"] ?? "UTC";
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out _))
+            throw new InvalidOperationException($"Admin:TimeZone '{timeZone}' is not a known time zone.");
+
+        var admin = new AppUser { UserName = userName, TimeZoneId = timeZone };
         var created = await users.CreateAsync(admin, password);
         if (!created.Succeeded)
         {

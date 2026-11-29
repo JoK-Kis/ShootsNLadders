@@ -30,8 +30,11 @@ public sealed class AuthService(
         if (invite is null || invite.UsedAt is not null)
             return Result<Registration>.Failure(AuthErrors.InvalidInvite);
 
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(input.TimeZone, out _))
+            return Result<Registration>.Failure(UserErrors.InvalidTimeZone);
+
         var now = time.GetUtcNow().UtcDateTime;
-        var user = new AppUser { Id = Guid.NewGuid(), UserName = input.UserName };
+        var user = new AppUser { Id = Guid.NewGuid(), UserName = input.UserName, TimeZoneId = input.TimeZone };
         invite.UsedAt = now;
         invite.UsedByUserId = user.Id;
 

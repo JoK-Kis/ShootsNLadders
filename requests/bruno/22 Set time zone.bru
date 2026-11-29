@@ -1,0 +1,21 @@
+meta {
+  name: 22 Set time zone
+  type: http
+  seq: 22
+}
+
+put {
+  url: {{baseUrl}}/api/me/time-zone
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "timeZone": "Europe/Vilnius"
+  }
+}
+
+docs {
+  Expect 204. An unknown zone gives 400 user.invalid_time_zone.
+}
