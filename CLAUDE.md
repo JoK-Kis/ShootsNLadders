@@ -26,7 +26,7 @@ A daily check-in: each user rates how they feel from 1–10 in three categories 
 
 A 2017 MacBook Pro (i5), wiped and running Ubuntu Server as a dedicated server. Public access through router port forwarding, DuckDNS and Let's Encrypt HTTPS (likely through Caddy). Before deploying, check that the ISP gives a real public IP (not CGNAT).
 
-**Deployment uses Docker + Docker Compose** (decided 2026-11-28): the API and Caddy run as containers on the server, started with `docker compose up`. Details to decide in step 9:
+**Deployment uses Docker + Docker Compose** (decided 2026-11-28): the API and Caddy run as containers on the server, started with `docker compose up`. Details to decide in step 7 (Docker is set up together with CI/CD; deployment itself is step 11):
 - Image build: .NET's built-in container publishing (`dotnet publish /t:PublishContainer`) vs a hand-written Dockerfile.
 - The server is Intel (x64) while the dev Mac is Apple Silicon (ARM): images must be built for `linux/amd64`.
 - The SQLite file must live on a Docker volume (otherwise rebuilding the container deletes the data); backups copy that volume's file.
@@ -35,16 +35,20 @@ A 2017 MacBook Pro (i5), wiped and running Ubuntu Server as a dedicated server. 
 
 ## Feature roadmap
 
+Steps 1–11 are version 1.0.
+
 1. Skeleton: rough file layout only
 2. Entries: save and list daily entries
 3. Edit and delete past days
 4. Graph data: ratings over a date range
 5. Accounts and invite codes
-6. Rule-based insights
-7. Daily push reminders
-8. CI/CD: automated build/test on every push and automated deploys (details decided in that step)
-9. Deployment to the MacBook server
-10. Later: offline logging, backups, ML.NET predictions
+6. Tests (xUnit) for what exists so far
+7. CI/CD + Docker: containerize the app, build and test automatically on every push (details decided in that step)
+8. Cycle tracking and insights: research first which signals and rules map to burnout and mental load
+9. Frontend (once the design is decided)
+10. Daily push reminders
+11. Deployment of version 1.0 to the MacBook server
+12. Later: offline logging, backups, ML.NET predictions
 
 **Workers** (CI/CD runners, background jobs) run on the same MacBook server as the app, not on separate machines.
 
@@ -103,10 +107,10 @@ Core, Infrastructure and Api projects exist; the test folders hold `.gitkeep` pl
     - **Admin reset:** `POST /api/admin/users/{userName}/reset-code` adds one extra recovery code for that user that expires after 24 hours (`RecoveryCode.ExpiresAt`); the admin sends it and the user resets through the same `reset-password` endpoint. The admin never knows the password. Not Identity's reset tokens (too long to send, need persisted Data Protection keys).
   - **First admin:** seeded on startup from `.env` (`Admin__UserName`, `Admin__Password`) if that user doesn't exist yet, with the `Admin` role. Remove the password from `.env` after changing it.
   - **Auth code layout:** Core defines `IAuthService` (returns `Result`); Infrastructure implements it (`Infrastructure/Identity/AuthService.cs`) with Identity's `UserManager` and the JWT code. Identity is registered with `AddIdentityCore<AppUser>().AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<AppDbContext>()` (no `SignInManager`, no cookie schemes). `AuthService` uses `AppDbContext` directly for `UserSession` rows (it already lives in Infrastructure, so no repository). `AppUser` and `UserSession` live in Infrastructure.
-  - **XSS hardening:** strict Content-Security-Policy header from Caddy (step 9), no `dangerouslySetInnerHTML`, few npm dependencies. Never log `Authorization` headers or tokens.
+  - **XSS hardening:** strict Content-Security-Policy header from Caddy (step 11), no `dangerouslySetInnerHTML`, few npm dependencies. Never log `Authorization` headers or tokens.
 - **App passcode:** optional, device-only lock (PIN or Face ID/fingerprint via WebAuthn), built in the frontend phase. The server doesn't know about it (at most a user setting).
-- **Encryption:** `Physical`, `Mental`, `Emotional` and `Note` are encrypted with AES-256-GCM (`Infrastructure/Security/FieldEncryptor.cs`) through EF Core value converters in `EntryConfiguration`, so Core and the API only ever see plain values. Stored format: version byte (1) + 12-byte random nonce + 16-byte tag + ciphertext (equal ratings never look equal). The key is `Encryption__Key` in `.env` (32 random bytes, base64; the app refuses to start without a valid one). **Losing the key makes every entry unreadable forever: keep a copy in a password manager.** No database check constraint on ratings (it can't read ciphertext); `EntryService` checks the 1–10 range (`entry.invalid_rating`) as the second line after the DTO. Dates stay plain text for range queries. Plus full-disk encryption (LUKS) on the server in step 9. Users are told: entries are encrypted in the database and the admin doesn't browse them (not zero-knowledge).
-- **Rate limiting (step 5):** built-in ASP.NET Core rate limiter, sliding windows, limits in `appsettings.json`. Endpoints are grouped; all endpoints in a group share one bucket per caller. Code lives in `Api/RateLimiting/` (`RateLimitGroups` constants, `RateLimitOptions` bound from `RateLimits` with validation, `RateLimitPolicies` helpers); `UseRateLimiter()` runs after `UseAuthentication()` so per-user limits can read the `sub` claim. Groups: `auth` 5/min per IP (login, register, and the default), `session` 10/min per IP (refresh, logout), `write` 30/min per user (entries POST/PUT/DELETE, regenerating recovery codes), `read` 120/min per user, `admin` 10/min per user (admin controllers, set at class level). Every endpoint gets `[EnableRateLimiting(RateLimitGroups.X)]`; a `GlobalLimiter` applies the `auth` limit to any endpoint without one and to unmatched URLs. The app refuses to start if any endpoint has no group. Never use `[DisableRateLimiting]`. 429 responses are ProblemDetails with code `rate_limited` and `Retry-After`. Behind Caddy (step 9) the `ForwardedHeaders` middleware must supply the real client IP.
+- **Encryption:** `Physical`, `Mental`, `Emotional` and `Note` are encrypted with AES-256-GCM (`Infrastructure/Security/FieldEncryptor.cs`) through EF Core value converters in `EntryConfiguration`, so Core and the API only ever see plain values. Stored format: version byte (1) + 12-byte random nonce + 16-byte tag + ciphertext (equal ratings never look equal). The key is `Encryption__Key` in `.env` (32 random bytes, base64; the app refuses to start without a valid one). **Losing the key makes every entry unreadable forever: keep a copy in a password manager.** No database check constraint on ratings (it can't read ciphertext); `EntryService` checks the 1–10 range (`entry.invalid_rating`) as the second line after the DTO. Dates stay plain text for range queries. Plus full-disk encryption (LUKS) on the server in step 11. Users are told: entries are encrypted in the database and the admin doesn't browse them (not zero-knowledge).
+- **Rate limiting (step 5):** built-in ASP.NET Core rate limiter, sliding windows, limits in `appsettings.json`. Endpoints are grouped; all endpoints in a group share one bucket per caller. Code lives in `Api/RateLimiting/` (`RateLimitGroups` constants, `RateLimitOptions` bound from `RateLimits` with validation, `RateLimitPolicies` helpers); `UseRateLimiter()` runs after `UseAuthentication()` so per-user limits can read the `sub` claim. Groups: `auth` 5/min per IP (login, register, and the default), `session` 10/min per IP (refresh, logout), `write` 30/min per user (entries POST/PUT/DELETE, regenerating recovery codes), `read` 120/min per user, `admin` 10/min per user (admin controllers, set at class level). Every endpoint gets `[EnableRateLimiting(RateLimitGroups.X)]`; a `GlobalLimiter` applies the `auth` limit to any endpoint without one and to unmatched URLs. The app refuses to start if any endpoint has no group. Never use `[DisableRateLimiting]`. 429 responses are ProblemDetails with code `rate_limited` and `Retry-After`. Behind Caddy (step 11) the `ForwardedHeaders` middleware must supply the real client IP.
 - **Services have interfaces** (e.g. `IEntryService`) in `Core/Interfaces/`; controllers depend on the interface.
 - **Time:** never call `DateTime.UtcNow` directly; inject .NET's `TimeProvider` so tests can use `FakeTimeProvider`.
 - **Future dates:** rejected if after the user's own local today (no margin). Each user has an IANA time zone (`AppUser.TimeZoneId`, e.g. `Europe/Vilnius`, default `UTC`): required at registration (`timeZone`, validated with `TimeZoneInfo.TryFindSystemTimeZoneById`, invalid → 400 `user.invalid_time_zone`), changeable with `PUT /api/me/time-zone`, seeded admin from `Admin__TimeZone`. Core reads it through `IUserProfileService` (implemented in Infrastructure), which background jobs like reminders can use too.
@@ -117,7 +121,7 @@ Core, Infrastructure and Api projects exist; the test folders hold `.gitkeep` pl
 - **Dependency injection:** all registrations are written directly in the Api's `Program.cs` (no `AddInfrastructure()` extension, no assembly scanning). Plain `AddDbContext<AppDbContext>` (no pooling). The connection string is read and checked in `Program.cs`, then passed to EF Core as a plain string.
 - **`IUnitOfWork` registration:** `AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>())` so it is the same instance the repositories use. Never `AddScoped<IUnitOfWork, AppDbContext>()` (creates a second context; saves silently do nothing).
 - **Lifetimes:** scoped for anything that touches the database (`AppDbContext`, `IUnitOfWork`, repositories, services). Singleton only for things with no per-request/per-user state whose dependencies are all singletons (e.g. `TimeProvider.System`, later config, HTTP clients, background jobs). Never let a singleton depend on a scoped service (captive dependency).
-- **Tests:** xUnit. Deferred: write tests once the whole backend (Core, Infrastructure, Api) is set up, not file by file. Planned: hand-written fakes vs mocking library and assertion style still to decide; first target is `EntryServiceTests`.
+- **Tests:** xUnit, as step 6 (the backend is in place). Planned: hand-written fakes vs mocking library and assertion style still to decide; first target is `EntryServiceTests`.
 - **Trying the API:** no Swagger UI. Use Bruno (installed) and the VS Code REST Client extension (`.http` files, installed). Run the login request first: Bruno reads `userName` and the secret `password` from its Local environment; `entries.http` reads `API_USERNAME`/`API_PASSWORD` from the git-ignored `requests/.env` (keys in `requests/.env.example`).
 
 ## Known limitations

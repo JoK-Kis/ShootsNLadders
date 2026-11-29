@@ -86,16 +86,20 @@ The app refuses to start if `ConnectionStrings__Default`, a `Jwt__SigningKey` of
 
 ## Roadmap
 
-1. Skeleton and file layout
+Steps 1–11 make up version 1.0.
+
+1. Skeleton and file layout ✓
 2. Save and list daily entries ✓
 3. Edit and delete past days ✓
 4. Graph data: ratings over a date range ✓
-5. Accounts and invite codes ← *in progress*
-6. Rule-based insights (burnout, mental load)
-7. Daily push reminders
-8. CI/CD (build, test and deploy automatically; runners on the home server)
-9. Deployment to the home server
-10. Later: offline logging, backups, ML.NET predictions
+5. Accounts and invite codes ✓
+6. Tests ← *next*
+7. CI/CD + Docker
+8. Cycle tracking and insights (burnout, mental load), after research
+9. Frontend
+10. Daily push reminders
+11. Deployment of version 1.0 to the home server
+12. Later: offline logging, backups, ML.NET predictions
 
 ## Docs for contributors
 

@@ -8,7 +8,7 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Why:** simplest option, can never get out of sync with the three ratings.
 - **Limitation:** the database cannot sort, filter or aggregate by total by itself (e.g. "days where total < 12" must be done in C# after loading entries).
 - **Possible fix:** add a SQLite generated column with EF Core `HasComputedColumnSql("Physical + Mental + Emotional", stored: false)` in one migration. The API response does not need to change.
-- **Revisit when:** insights (step 6) or graph queries need to filter/sort by total in SQL, or data grows large enough that loading entries into memory is slow.
+- **Revisit when:** insights (step 8) or graph queries need to filter/sort by total in SQL, or data grows large enough that loading entries into memory is slow.
 
 ## Note length is only checked by the DTO
 
@@ -24,7 +24,7 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Why:** a few users' data is a few thousand rows; indexed queries take well under a millisecond and the OS already keeps the database file in memory. Caching would add invalidation bugs (stale graphs after an edit) for no measurable gain.
 - **Limitation:** heavier calculations (e.g. insights over months of data) are recomputed on every request.
 - **Possible fix:** measure first, then cache only the slow calculation with the built-in `HybridCache` (or `IMemoryCache`) and clear that user's cache on every create/edit/delete. HTTP caching (ETags / Output Caching) is the next option to save mobile data.
-- **Revisit when:** step 6 insights or the graph endpoint is measurably slow.
+- **Revisit when:** step 8 insights or the graph endpoint is measurably slow.
 
 ## Editing requires a separate create (no upsert)
 
@@ -32,7 +32,7 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Why:** one clear meaning per method while learning; matches the REST norm when create and edit are separate.
 - **Limitation:** a client must know whether a day already exists to pick POST or PUT. Retrying after a lost connection isn't automatically safe for creates.
 - **Possible fix:** make `PUT /api/entries/{date}` an upsert (create-or-replace), which is idempotent and safe to retry.
-- **Revisit when:** step 10 (offline logging), where the phone queues saves and retries them when it reconnects.
+- **Revisit when:** step 12 (offline logging), where the phone queues saves and retries them when it reconnects.
 
 ## Delete loads the entry first
 
@@ -52,7 +52,7 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 
 ## Encryption is not zero-knowledge
 
-- **Now (planned, step 5):** notes and ratings are encrypted in the database, but the server holds the keys and decrypts them.
+- **Now:** notes and ratings are encrypted in the database, but the server holds the keys and decrypts them.
 - **Why:** keeps server-side validation, insights and ML.NET possible; no data loss when a user forgets their password.
 - **Limitation:** someone with root on the server and access to the keys (i.e. the admin) can still decrypt. Dates are plain text, so *when* someone logged is visible. Rating ranges can't be enforced by a database check constraint on ciphertext; the DTO and `EntryService` check them instead.
 - **Possible fix:** end-to-end encryption with a key derived from the user's password (server stores only ciphertext), at the cost of server-side insights and password-loss recovery.
@@ -72,7 +72,7 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Why:** roughly one row per login per 30 days; harmless at our size.
 - **Limitation:** the table grows slowly forever.
 - **Possible fix:** a background job that deletes sessions expired or revoked more than N days ago.
-- **Revisit when:** step 7 adds background workers.
+- **Revisit when:** step 10 adds background workers.
 
 ## No per-account lockout
 
@@ -80,7 +80,7 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Why:** nobody can lock a friend out on purpose, and no lockout message reveals which usernames exist.
 - **Limitation:** a distributed attack (many IPs) can keep guessing one account's password. Password rules are still Identity's defaults.
 - **Possible fix:** a strong minimum password length (to be discussed), or per-account growing delays instead of a hard lock.
-- **Revisit when:** deciding password rules, or before exposing the server publicly (step 9).
+- **Revisit when:** deciding password rules, or before exposing the server publicly (step 11).
 
 ## Invite codes never expire
 
@@ -96,4 +96,4 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Why:** simple and identical in development and Docker.
 - **Limitation:** on the server, anyone with Docker access can read them with `docker inspect`.
 - **Possible fix:** Docker secrets (files under `/run/secrets/`), with the app reading the key from a file path.
-- **Revisit when:** step 9 (deployment).
+- **Revisit when:** step 11 (deployment).
