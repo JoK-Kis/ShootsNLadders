@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ShootsNLadders.Core.Entities;
+using ShootsNLadders.Infrastructure.Identity;
 
 namespace ShootsNLadders.Infrastructure.Data.Configurations;
 
@@ -16,7 +17,12 @@ public sealed class EntryConfiguration : IEntityTypeConfiguration<Entry>
 
         builder.HasKey(e => e.Id);
 
-        builder.HasIndex(e => e.Date).IsUnique();
+        builder.HasOne<AppUser>()
+            .WithMany()
+            .HasForeignKey(e => e.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasIndex(e => new { e.UserId, e.Date }).IsUnique();
 
         // SQLite doesn't enforce this; the DTO does (see redflags.md).
         builder.Property(e => e.Note).HasMaxLength(Entry.NoteMaxLength);

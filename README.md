@@ -15,6 +15,8 @@ Work in progress. The backend is being built first, one piece at a time.
 - [x] First database migration
 - [x] Edit and delete past days (`GET`/`PUT`/`DELETE /api/entries/{date}`)
 - [x] Graph data: filter entries by date range (`?from=&to=`)
+- [x] Login, refresh and logout (JWT access token + rotating refresh cookie); entries are private per user
+- [ ] Invite codes and registration, password reset, rate limiting, per-user time zones, encryption
 - [ ] Tests
 
 See the roadmap below for what comes after that.
@@ -55,6 +57,10 @@ dotnet run --project src/ShootsNLadders.Api
 
 The API listens on `http://localhost:5035`:
 
+- `POST /api/auth/login` with `{ "userName": "...", "password": "..." }` returns `{ accessToken, accessTokenExpiresAt }` and sets an HttpOnly `refresh_token` cookie
+- `POST /api/auth/refresh` returns a new access token (and rotates the cookie); `POST /api/auth/logout` ends the session
+- All `/api/entries` endpoints need `Authorization: Bearer <accessToken>` and only see the logged-in user's entries
+
 - `POST /api/entries` logs a day, e.g. `{ "date": "2026-11-28", "physical": 7, "mental": 5, "emotional": 6, "note": "gym day" }`
 - `GET /api/entries` lists entries, newest first. Optional `?from=2026-11-01&to=2026-11-30` (inclusive, either can be left out) filters by date; no parameters returns all history
 - `GET /api/entries/{date}` returns one day, e.g. `/api/entries/2026-11-28` (404 if none)
@@ -62,7 +68,7 @@ The API listens on `http://localhost:5035`:
 - `DELETE /api/entries/{date}` permanently deletes a day (204, or 404 if none)
 - `GET /openapi/v1.json` is the OpenAPI description (development only)
 
-The app refuses to start if `ConnectionStrings__Default` is missing from `.env`.
+The app refuses to start if `ConnectionStrings__Default` or a `Jwt__SigningKey` of at least 32 characters is missing from `.env`. Set `Admin__UserName` and `Admin__Password` in `.env` to create the first (admin) user on startup.
 
 ## Configuration
 
@@ -75,7 +81,7 @@ The app refuses to start if `ConnectionStrings__Default` is missing from `.env`.
 2. Save and list daily entries ✓
 3. Edit and delete past days ✓
 4. Graph data: ratings over a date range ✓
-5. Accounts and invite codes ← *next*
+5. Accounts and invite codes ← *in progress*
 6. Rule-based insights (burnout, mental load)
 7. Daily push reminders
 8. CI/CD (build, test and deploy automatically; runners on the home server)

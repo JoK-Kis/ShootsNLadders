@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ShootsNLadders.Api.Dtos;
 using ShootsNLadders.Api.Extensions;
@@ -6,7 +7,9 @@ using ShootsNLadders.Core.Interfaces;
 namespace ShootsNLadders.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/entries")]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
 public sealed class EntriesController(IEntryService entryService) : ControllerBase
 {
     [HttpPost]
@@ -15,7 +18,7 @@ public sealed class EntriesController(IEntryService entryService) : ControllerBa
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<EntryResponse>> Create(CreateEntryRequest request, CancellationToken ct)
     {
-        var result = await entryService.CreateAsync(request.ToInput(), ct);
+        var result = await entryService.CreateAsync(User.GetUserId(), request.ToInput(), ct);
         if (!result.IsSuccess)
             return this.Problem(result.Error!);
 
@@ -31,7 +34,7 @@ public sealed class EntriesController(IEntryService entryService) : ControllerBa
     public async Task<ActionResult<IReadOnlyList<EntryResponse>>> GetRange(
         [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken ct)
     {
-        var result = await entryService.GetRangeAsync(from, to, ct);
+        var result = await entryService.GetRangeAsync(User.GetUserId(), from, to, ct);
         return result.IsSuccess
             ? Ok(result.Value.Select(EntryResponse.From).ToList())
             : this.Problem(result.Error!);
@@ -43,7 +46,7 @@ public sealed class EntriesController(IEntryService entryService) : ControllerBa
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EntryResponse>> GetByDate(DateOnly date, CancellationToken ct)
     {
-        var result = await entryService.GetByDateAsync(date, ct);
+        var result = await entryService.GetByDateAsync(User.GetUserId(), date, ct);
         return result.IsSuccess ? Ok(EntryResponse.From(result.Value)) : this.Problem(result.Error!);
     }
 
@@ -53,7 +56,7 @@ public sealed class EntriesController(IEntryService entryService) : ControllerBa
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EntryResponse>> Update(DateOnly date, UpdateEntryRequest request, CancellationToken ct)
     {
-        var result = await entryService.UpdateAsync(date, request.ToInput(), ct);
+        var result = await entryService.UpdateAsync(User.GetUserId(), date, request.ToInput(), ct);
         return result.IsSuccess ? Ok(EntryResponse.From(result.Value)) : this.Problem(result.Error!);
     }
 
@@ -63,7 +66,7 @@ public sealed class EntriesController(IEntryService entryService) : ControllerBa
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(DateOnly date, CancellationToken ct)
     {
-        var result = await entryService.DeleteAsync(date, ct);
+        var result = await entryService.DeleteAsync(User.GetUserId(), date, ct);
         return result.IsSuccess ? NoContent() : this.Problem(result.Error!);
     }
 }

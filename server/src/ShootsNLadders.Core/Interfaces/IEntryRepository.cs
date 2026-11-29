@@ -8,7 +8,7 @@ public interface IEntryRepository
 
     void Remove(Entry entry);
 
-    Task<Entry?> GetByDateAsync(DateOnly date, CancellationToken ct = default);
+    Task<Entry?> GetByDateAsync(Guid userId, DateOnly date, CancellationToken ct = default);
 
-    Task<IReadOnlyList<Entry>> GetRangeAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default);
+    Task<IReadOnlyList<Entry>> GetRangeAsync(Guid userId, DateOnly? from, DateOnly? to, CancellationToken ct = default);
 }

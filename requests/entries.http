@@ -2,9 +2,27 @@
 # Start the API first (from server/): dotnet run --project src/ShootsNLadders.Api
 
 @baseUrl = http://localhost:5035
+@token = {{login.response.body.accessToken}}
+
+### 0. Log in first: credentials come from requests/.env (see requests/.env.example)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "{{$dotenv API_USERNAME}}",
+  "password": "{{$dotenv API_PASSWORD}}"
+}
+
+### Refresh the access token (uses the refresh_token cookie from login)
+POST {{baseUrl}}/api/auth/refresh
+
+### Log out
+POST {{baseUrl}}/api/auth/logout
 
 ### 1. Create today's entry → 201 Created, total filled in
 POST {{baseUrl}}/api/entries
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -17,6 +35,7 @@ Content-Type: application/json
 
 ### 2. Same day again → 409 Conflict, code "entry.already_exists"
 POST {{baseUrl}}/api/entries
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -28,6 +47,7 @@ Content-Type: application/json
 
 ### 3. Three days ahead → 400, code "entry.future_date"
 POST {{baseUrl}}/api/entries
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -39,6 +59,7 @@ Content-Type: application/json
 
 ### 4. Rating out of range → 400 validation error on "Physical"
 POST {{baseUrl}}/api/entries
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -50,12 +71,15 @@ Content-Type: application/json
 
 ### 5. List all entries → 200, newest first
 GET {{baseUrl}}/api/entries
+Authorization: Bearer {{token}}
 
 ### 6. Get today's entry → 200 (run 1 first)
 GET {{baseUrl}}/api/entries/{{$localDatetime 'YYYY-MM-DD'}}
+Authorization: Bearer {{token}}
 
 ### 7. Replace today's entry → 200, total 27, whitespace note becomes null
 PUT {{baseUrl}}/api/entries/{{$localDatetime 'YYYY-MM-DD'}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -67,6 +91,7 @@ Content-Type: application/json
 
 ### 8. Replace a day with no entry → 404, code "entry.not_found" (PUT never creates)
 PUT {{baseUrl}}/api/entries/2020-01-01
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -77,15 +102,20 @@ Content-Type: application/json
 
 ### 9. Invalid date in the URL → 400 validation error on "date"
 GET {{baseUrl}}/api/entries/banana
+Authorization: Bearer {{token}}
 
 ### 10. Delete today's entry → 204 No Content
 DELETE {{baseUrl}}/api/entries/{{$localDatetime 'YYYY-MM-DD'}}
+Authorization: Bearer {{token}}
 
 ### 11. Delete it again → 404, code "entry.not_found"
 DELETE {{baseUrl}}/api/entries/{{$localDatetime 'YYYY-MM-DD'}}
+Authorization: Bearer {{token}}
 
 ### 12. Last 7 days → 200, only days with entries, newest first
 GET {{baseUrl}}/api/entries?from={{$localDatetime 'YYYY-MM-DD' -7 d}}&to={{$localDatetime 'YYYY-MM-DD'}}
+Authorization: Bearer {{token}}
 
 ### 13. Reversed range → 400, code "entry.invalid_range"
 GET {{baseUrl}}/api/entries?from={{$localDatetime 'YYYY-MM-DD'}}&to={{$localDatetime 'YYYY-MM-DD' -7 d}}
+Authorization: Bearer {{token}}

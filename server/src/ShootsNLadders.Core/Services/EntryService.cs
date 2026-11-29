@@ -11,7 +11,7 @@ public sealed class EntryService(
     IUnitOfWork unitOfWork,
     TimeProvider time) : IEntryService
 {
-    public async Task<Result<Entry>> CreateAsync(CreateEntryInput input, CancellationToken ct = default)
+    public async Task<Result<Entry>> CreateAsync(Guid userId, CreateEntryInput input, CancellationToken ct = default)
     {
         var now = time.GetUtcNow().UtcDateTime;
 
@@ -20,11 +20,12 @@ public sealed class EntryService(
         if (input.Date > latestAllowedDate)
             return Result<Entry>.Failure(EntryErrors.FutureDate);
 
-        if (await entries.GetByDateAsync(input.Date, ct) is not null)
+        if (await entries.GetByDateAsync(userId, input.Date, ct) is not null)
             return Result<Entry>.Failure(EntryErrors.AlreadyExists);
 
         var entry = new Entry
         {
+            UserId = userId,
             Date = input.Date,
             Physical = input.Physical,
             Mental = input.Mental,
@@ -48,26 +49,26 @@ public sealed class EntryService(
         return Result<Entry>.Success(entry);
     }
 
-    public async Task<Result<IReadOnlyList<Entry>>> GetRangeAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default)
+    public async Task<Result<IReadOnlyList<Entry>>> GetRangeAsync(Guid userId, DateOnly? from, DateOnly? to, CancellationToken ct = default)
     {
         if (from > to)
             return Result<IReadOnlyList<Entry>>.Failure(EntryErrors.InvalidRange);
 
-        var list = await entries.GetRangeAsync(from, to, ct);
+        var list = await entries.GetRangeAsync(userId, from, to, ct);
         return Result<IReadOnlyList<Entry>>.Success(list);
     }
 
-    public async Task<Result<Entry>> GetByDateAsync(DateOnly date, CancellationToken ct = default)
+    public async Task<Result<Entry>> GetByDateAsync(Guid userId, DateOnly date, CancellationToken ct = default)
     {
-        var entry = await entries.GetByDateAsync(date, ct);
+        var entry = await entries.GetByDateAsync(userId, date, ct);
         return entry is null
             ? Result<Entry>.Failure(EntryErrors.NotFound)
             : Result<Entry>.Success(entry);
     }
 
-    public async Task<Result<Entry>> UpdateAsync(DateOnly date, UpdateEntryInput input, CancellationToken ct = default)
+    public async Task<Result<Entry>> UpdateAsync(Guid userId, DateOnly date, UpdateEntryInput input, CancellationToken ct = default)
     {
-        var entry = await entries.GetByDateAsync(date, ct);
+        var entry = await entries.GetByDateAsync(userId, date, ct);
         if (entry is null)
             return Result<Entry>.Failure(EntryErrors.NotFound);
 
@@ -80,9 +81,9 @@ public sealed class EntryService(
         return Result<Entry>.Success(entry);
     }
 
-    public async Task<Result> DeleteAsync(DateOnly date, CancellationToken ct = default)
+    public async Task<Result> DeleteAsync(Guid userId, DateOnly date, CancellationToken ct = default)
     {
-        var entry = await entries.GetByDateAsync(date, ct);
+        var entry = await entries.GetByDateAsync(userId, date, ct);
         if (entry is null)
             return Result.Failure(EntryErrors.NotFound);
 

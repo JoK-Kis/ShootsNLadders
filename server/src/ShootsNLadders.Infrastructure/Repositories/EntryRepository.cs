@@ -11,12 +11,12 @@ public sealed class EntryRepository(AppDbContext db) : IEntryRepository
 
     public void Remove(Entry entry) => db.Entries.Remove(entry);
 
-    public Task<Entry?> GetByDateAsync(DateOnly date, CancellationToken ct = default)
-        => db.Entries.FirstOrDefaultAsync(e => e.Date == date, ct);
+    public Task<Entry?> GetByDateAsync(Guid userId, DateOnly date, CancellationToken ct = default)
+        => db.Entries.FirstOrDefaultAsync(e => e.UserId == userId && e.Date == date, ct);
 
-    public async Task<IReadOnlyList<Entry>> GetRangeAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default)
+    public async Task<IReadOnlyList<Entry>> GetRangeAsync(Guid userId, DateOnly? from, DateOnly? to, CancellationToken ct = default)
     {
-        var query = db.Entries.AsNoTracking();
+        var query = db.Entries.AsNoTracking().Where(e => e.UserId == userId);
 
         if (from is not null)
             query = query.Where(e => e.Date >= from);

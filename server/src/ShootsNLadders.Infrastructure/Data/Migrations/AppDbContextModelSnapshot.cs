@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129184145_AddIdentity";
+    public override string LastMigrationId => "20261129184940_AddEntryUserId";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -173,9 +173,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Physical")
                     .HasColumnType("INTEGER");
 
+                b.Property<Guid>("UserId")
+                    .HasColumnType("TEXT");
+
                 b.HasKey("Id");
 
-                b.HasIndex("Date")
+                b.HasIndex("UserId", "Date")
                     .IsUnique();
 
                 b.ToTable("Entries", t =>
@@ -321,6 +324,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
+            {
+                b.HasOne("ShootsNLadders.Infrastructure.Identity.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("ShootsNLadders.Core.Entities.Entry", b =>
             {
                 b.HasOne("ShootsNLadders.Infrastructure.Identity.AppUser", null)
                     .WithMany()
