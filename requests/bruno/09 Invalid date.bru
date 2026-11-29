@@ -1,0 +1,15 @@
+meta {
+  name: 09 Invalid date
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/entries/banana
+  body: none
+  auth: none
+}
+
+docs {
+  Expect 400 validation error on "date".
+}

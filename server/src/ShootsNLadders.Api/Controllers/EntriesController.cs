@@ -25,8 +25,9 @@ public sealed class EntriesController(IEntryService entryService) : ControllerBa
 
         var response = EntryResponse.From(result.Value);
 
-        // Location points to the entry's own URL; GET /api/entries/{date} arrives in step 3.
-        return Created($"/api/entries/{response.Date:yyyy-MM-dd}", response);
+        // Location header = the URL of GetByDate, built by routing. The date is passed as a string:
+        // a DateOnly would be formatted as "11/28/2026" and end up as /api/entries/11%2F28%2F2026.
+        return CreatedAtAction(nameof(GetByDate), new { date = response.Date.ToString("yyyy-MM-dd") }, response);
     }
 
     /// <summary>GET /api/entries: all entries, newest first.</summary>
@@ -36,5 +37,38 @@ public sealed class EntriesController(IEntryService entryService) : ControllerBa
     {
         var entries = await entryService.GetAllAsync(ct);
         return Ok(entries.Select(EntryResponse.From).ToList());
+    }
+
+    /// <summary>GET /api/entries/{date}: one day, e.g. /api/entries/2026-11-28.</summary>
+    [HttpGet("{date}")]
+    [ProducesResponseType<EntryResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<EntryResponse>> GetByDate(DateOnly date, CancellationToken ct)
+    {
+        var result = await entryService.GetByDateAsync(date, ct);
+        return result.IsSuccess ? Ok(EntryResponse.From(result.Value)) : this.Problem(result.Error!);
+    }
+
+    /// <summary>PUT /api/entries/{date}: replace an existing day's ratings and note. Never creates.</summary>
+    [HttpPut("{date}")]
+    [ProducesResponseType<EntryResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<EntryResponse>> Update(DateOnly date, UpdateEntryRequest request, CancellationToken ct)
+    {
+        var result = await entryService.UpdateAsync(date, request.ToInput(), ct);
+        return result.IsSuccess ? Ok(EntryResponse.From(result.Value)) : this.Problem(result.Error!);
+    }
+
+    /// <summary>DELETE /api/entries/{date}: permanently delete a day.</summary>
+    [HttpDelete("{date}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(DateOnly date, CancellationToken ct)
+    {
+        var result = await entryService.DeleteAsync(date, ct);
+        return result.IsSuccess ? NoContent() : this.Problem(result.Error!);
     }
 }

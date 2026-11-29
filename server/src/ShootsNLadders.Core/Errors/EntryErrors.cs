@@ -16,4 +16,9 @@ public static class EntryErrors
         "entry.future_date",
         "Entries can't be created for future dates.",
         ErrorType.Validation);
+
+    public static readonly Error NotFound = new(
+        "entry.not_found",
+        "No entry exists for this date.",
+        ErrorType.NotFound);
 }

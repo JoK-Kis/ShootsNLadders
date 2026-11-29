@@ -40,3 +40,19 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Limitation:** heavier calculations (e.g. insights over months of data) are recomputed on every request.
 - **Possible fix:** measure first, then cache only the slow calculation with the built-in `HybridCache` (or `IMemoryCache`) and clear that user's cache on every create/edit/delete. HTTP caching (ETags / Output Caching) is the next option to save mobile data.
 - **Revisit when:** step 6 insights or the graph endpoint is measurably slow.
+
+## Editing requires a separate create (no upsert)
+
+- **Now:** `POST /api/entries` creates (409 if the day exists) and `PUT /api/entries/{date}` only replaces (404 if the day doesn't exist).
+- **Why:** one clear meaning per method while learning; matches the REST norm when create and edit are separate.
+- **Limitation:** a client must know whether a day already exists to pick POST or PUT. Retrying after a lost connection isn't automatically safe for creates.
+- **Possible fix:** make `PUT /api/entries/{date}` an upsert (create-or-replace), which is idempotent and safe to retry.
+- **Revisit when:** step 9 (offline logging), where the phone queues saves and retries them when it reconnects.
+
+## Delete loads the entry first
+
+- **Now:** `DeleteAsync` loads the entry (SELECT), stages `Remove`, then saves (DELETE): two SQL statements.
+- **Why:** keeps the Unit of Work rule (repositories only stage, services save once) and gives a natural 404 when nothing is found.
+- **Limitation:** one extra round trip per delete.
+- **Possible fix:** EF Core's built-in `ExecuteDeleteAsync` (one statement; returns rows affected, 0 → 404). It runs immediately and bypasses the change tracker and `SaveChangesAsync`.
+- **Revisit when:** bulk deletes are needed (e.g. deleting a user's account in step 5) or deletes are measurably slow.

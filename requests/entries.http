@@ -50,3 +50,36 @@ Content-Type: application/json
 
 ### 5. List all entries → 200, newest first
 GET {{baseUrl}}/api/entries
+
+### 6. Get today's entry → 200 (run 1 first)
+GET {{baseUrl}}/api/entries/{{$localDatetime 'YYYY-MM-DD'}}
+
+### 7. Replace today's entry → 200, total 27, whitespace note becomes null
+PUT {{baseUrl}}/api/entries/{{$localDatetime 'YYYY-MM-DD'}}
+Content-Type: application/json
+
+{
+  "physical": 9,
+  "mental": 9,
+  "emotional": 9,
+  "note": "   "
+}
+
+### 8. Replace a day with no entry → 404, code "entry.not_found" (PUT never creates)
+PUT {{baseUrl}}/api/entries/2020-01-01
+Content-Type: application/json
+
+{
+  "physical": 5,
+  "mental": 5,
+  "emotional": 5
+}
+
+### 9. Invalid date in the URL → 400 validation error on "date"
+GET {{baseUrl}}/api/entries/banana
+
+### 10. Delete today's entry → 204 No Content
+DELETE {{baseUrl}}/api/entries/{{$localDatetime 'YYYY-MM-DD'}}
+
+### 11. Delete it again → 404, code "entry.not_found"
+DELETE {{baseUrl}}/api/entries/{{$localDatetime 'YYYY-MM-DD'}}

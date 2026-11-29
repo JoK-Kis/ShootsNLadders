@@ -12,6 +12,8 @@ public sealed class EntryRepository(AppDbContext db) : IEntryRepository
 {
     public void Add(Entry entry) => db.Entries.Add(entry);
 
+    public void Remove(Entry entry) => db.Entries.Remove(entry);
+
     /// <summary>Tracked, so a caller can change the returned entry and save it (step 3 edits).</summary>
     public Task<Entry?> GetByDateAsync(DateOnly date, CancellationToken ct = default)
         => db.Entries.FirstOrDefaultAsync(e => e.Date == date, ct);

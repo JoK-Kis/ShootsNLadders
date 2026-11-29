@@ -1,6 +1,33 @@
 namespace ShootsNLadders.Core.Common;
 
 /// <summary>
+/// The outcome of an operation that returns nothing on success (e.g. delete):
+/// either success, or an <see cref="Common.Error"/>.
+/// </summary>
+public sealed class Result
+{
+    public bool IsSuccess { get; }
+
+    /// <summary>The error when the operation failed; null on success.</summary>
+    public Error? Error { get; }
+
+    private Result()
+    {
+        IsSuccess = true;
+    }
+
+    private Result(Error error)
+    {
+        IsSuccess = false;
+        Error = error;
+    }
+
+    public static Result Success() => new();
+
+    public static Result Failure(Error error) => new(error);
+}
+
+/// <summary>
 /// The outcome of an operation: either a value (success) or an <see cref="Common.Error"/> (failure).
 /// Used instead of exceptions for expected failures like "entry already exists".
 /// </summary>

@@ -1,0 +1,15 @@
+meta {
+  name: 11 Delete today again
+  type: http
+  seq: 11
+}
+
+delete {
+  url: {{baseUrl}}/api/entries/{{today}}
+  body: none
+  auth: none
+}
+
+docs {
+  Expect 404, code "entry.not_found".
+}

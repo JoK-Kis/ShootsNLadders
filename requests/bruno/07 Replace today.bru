@@ -1,0 +1,24 @@
+meta {
+  name: 07 Replace today
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/api/entries/{{today}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "physical": 9,
+    "mental": 9,
+    "emotional": 9,
+    "note": "   "
+  }
+}
+
+docs {
+  Expect 200, total 27, whitespace-only note stored as null.
+}
