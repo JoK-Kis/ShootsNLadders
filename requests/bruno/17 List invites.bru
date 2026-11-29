@@ -1,0 +1,15 @@
+meta {
+  name: 17 List invites
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/api/admin/invites
+  body: none
+  auth: inherit
+}
+
+docs {
+  Admin only. Expect 200 with each invite's status (no codes).
+}

@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129184940_AddEntryUserId";
+    public override string LastMigrationId => "20261129185653_AddInvites";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -252,6 +252,36 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AspNetUsers");
             });
 
+        modelBuilder.Entity("ShootsNLadders.Infrastructure.Identity.Invite", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("TEXT");
+
+                b.Property<byte[]>("CodeHash")
+                    .IsRequired()
+                    .HasColumnType("BLOB");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("UsedAt")
+                    .IsConcurrencyToken()
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid?>("UsedByUserId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CodeHash")
+                    .IsUnique();
+
+                b.HasIndex("UsedByUserId");
+
+                b.ToTable("Invites");
+            });
+
         modelBuilder.Entity("ShootsNLadders.Infrastructure.Identity.UserSession", b =>
             {
                 b.Property<Guid>("Id")
@@ -339,6 +369,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("ShootsNLadders.Infrastructure.Identity.Invite", b =>
+            {
+                b.HasOne("ShootsNLadders.Infrastructure.Identity.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("UsedByUserId")
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("ShootsNLadders.Infrastructure.Identity.UserSession", b =>

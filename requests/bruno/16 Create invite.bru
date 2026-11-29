@@ -1,0 +1,19 @@
+meta {
+  name: 16 Create invite
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/api/admin/invites
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  if (res.status === 201) bru.setVar("inviteCode", res.body.code);
+}
+
+docs {
+  Admin only. Expect 201; the code is shown only here and saved to inviteCode for 18 Register.
+}

@@ -21,8 +21,38 @@ public sealed class AuthService(
 {
     private const int SecretLength = 32;
 
-    public Task<Result<AuthTokens>> RegisterAsync(RegisterInput input, CancellationToken ct = default)
-        => throw new NotImplementedException("Registration arrives with invite codes.");
+    public async Task<Result<AuthTokens>> RegisterAsync(RegisterInput input, CancellationToken ct = default)
+    {
+        var codeHash = InviteCodes.Hash(input.InviteCode);
+        var invite = await db.Invites.FirstOrDefaultAsync(i => i.CodeHash == codeHash, ct);
+        if (invite is null || invite.UsedAt is not null)
+            return Result<AuthTokens>.Failure(AuthErrors.InvalidInvite);
+
+        var now = time.GetUtcNow().UtcDateTime;
+        var user = new AppUser { Id = Guid.NewGuid(), UserName = input.UserName };
+        invite.UsedAt = now;
+        invite.UsedByUserId = user.Id;
+
+        // CreateAsync saves the context, so the invite change above is saved in the same transaction.
+        IdentityResult created;
+        try
+        {
+            created = await users.CreateAsync(user, input.Password);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Result<AuthTokens>.Failure(AuthErrors.InvalidInvite);
+        }
+        catch (UniqueConstraintException)
+        {
+            return Result<AuthTokens>.Failure(AuthErrors.UserNameTaken);
+        }
+
+        if (!created.Succeeded)
+            return Result<AuthTokens>.Failure(ToError(created.Errors));
+
+        return Result<AuthTokens>.Success(await StartSessionAsync(user, now, ct));
+    }
 
     public async Task<Result<AuthTokens>> LoginAsync(LoginInput input, CancellationToken ct = default)
     {
@@ -30,21 +60,7 @@ public sealed class AuthService(
         if (user is null || !await users.CheckPasswordAsync(user, input.Password))
             return Result<AuthTokens>.Failure(AuthErrors.InvalidCredentials);
 
-        var now = time.GetUtcNow().UtcDateTime;
-        var secret = RandomNumberGenerator.GetBytes(SecretLength);
-        var session = new UserSession
-        {
-            Id = Guid.NewGuid(),
-            UserId = user.Id,
-            SecretHash = SHA256.HashData(secret),
-            CreatedAt = now,
-            ExpiresAt = now.AddDays(options.Value.RefreshTokenDays),
-        };
-
-        db.UserSessions.Add(session);
-        await db.SaveChangesAsync(ct);
-
-        return Result<AuthTokens>.Success(await CreateTokensAsync(user, session, secret));
+        return Result<AuthTokens>.Success(await StartSessionAsync(user, time.GetUtcNow().UtcDateTime, ct));
     }
 
     public async Task<Result<AuthTokens>> RefreshAsync(string refreshToken, CancellationToken ct = default)
@@ -91,6 +107,36 @@ public sealed class AuthService(
         }
 
         return Result.Success();
+    }
+
+    private async Task<AuthTokens> StartSessionAsync(AppUser user, DateTime now, CancellationToken ct)
+    {
+        var secret = RandomNumberGenerator.GetBytes(SecretLength);
+        var session = new UserSession
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            SecretHash = SHA256.HashData(secret),
+            CreatedAt = now,
+            ExpiresAt = now.AddDays(options.Value.RefreshTokenDays),
+        };
+
+        db.UserSessions.Add(session);
+        await db.SaveChangesAsync(ct);
+
+        return await CreateTokensAsync(user, session, secret);
+    }
+
+    private static Error ToError(IEnumerable<IdentityError> errors)
+    {
+        var list = errors.ToList();
+        if (list.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateUserName)))
+            return AuthErrors.UserNameTaken;
+
+        var passwordErrors = list.Where(e => e.Code.StartsWith("Password")).ToList();
+        return passwordErrors.Count > 0
+            ? AuthErrors.WeakPassword(string.Join(" ", passwordErrors.Select(e => e.Description)))
+            : AuthErrors.InvalidUserName(string.Join(" ", list.Select(e => e.Description)));
     }
 
     private async Task<AuthTokens> CreateTokensAsync(AppUser user, UserSession session, byte[] secret)

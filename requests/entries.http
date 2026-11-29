@@ -119,3 +119,22 @@ Authorization: Bearer {{token}}
 ### 13. Reversed range → 400, code "entry.invalid_range"
 GET {{baseUrl}}/api/entries?from={{$localDatetime 'YYYY-MM-DD'}}&to={{$localDatetime 'YYYY-MM-DD' -7 d}}
 Authorization: Bearer {{token}}
+
+### 14. Admin: create an invite → 201, the code is shown only here
+# @name invite
+POST {{baseUrl}}/api/admin/invites
+Authorization: Bearer {{token}}
+
+### 15. Admin: list invites → 200 (status only, no codes)
+GET {{baseUrl}}/api/admin/invites
+Authorization: Bearer {{token}}
+
+### 16. Register with the invite from 14 → 200 with an access token (change the username first)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "userName": "friend1",
+  "password": "Change-me1",
+  "inviteCode": "{{invite.response.body.code}}"
+}

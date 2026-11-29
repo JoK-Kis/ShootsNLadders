@@ -24,6 +24,11 @@ public static class AuthErrors
         "The invite code is invalid, already used or expired.",
         ErrorType.Validation);
 
+    public static Error InvalidUserName(string details) => new(
+        "auth.invalid_username",
+        details,
+        ErrorType.Validation);
+
     public static Error WeakPassword(string details) => new(
         "auth.weak_password",
         details,

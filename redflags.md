@@ -96,3 +96,11 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Limitation:** a distributed attack (many IPs) can keep guessing one account's password. Password rules are still Identity's defaults.
 - **Possible fix:** a strong minimum password length (to be discussed), or per-account growing delays instead of a hard lock.
 - **Revisit when:** deciding password rules, or before exposing the server publicly (step 9).
+
+## Invite codes never expire
+
+- **Now:** an unused invite stays valid until it's used or the admin revokes it.
+- **Why:** friends may take a while to sign up; codes are single-use, hashed and revocable.
+- **Limitation:** a forgotten, leaked code still lets one stranger register.
+- **Possible fix:** an `ExpiresAt` set from config (e.g. 7 days), or periodically revoking old unused invites from the admin list.
+- **Revisit when:** invites are shared more widely than direct messages to friends.

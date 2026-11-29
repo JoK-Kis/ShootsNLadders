@@ -13,6 +13,16 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     private const string RefreshCookie = "refresh_token";
     private const string RefreshCookiePath = "/api/auth";
 
+    [HttpPost("register")]
+    [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request, CancellationToken ct)
+    {
+        var result = await authService.RegisterAsync(request.ToInput(), ct);
+        return result.IsSuccess ? Ok(Issue(result.Value)) : this.Problem(result.Error!);
+    }
+
     [HttpPost("login")]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
