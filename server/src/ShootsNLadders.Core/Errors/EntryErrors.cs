@@ -1,4 +1,5 @@
 using ShootsNLadders.Core.Common;
+using ShootsNLadders.Core.Entities;
 
 namespace ShootsNLadders.Core.Errors;
 
@@ -18,6 +19,11 @@ public static class EntryErrors
         "entry.not_found",
         "No entry exists for this date.",
         ErrorType.NotFound);
+
+    public static readonly Error InvalidRating = new(
+        "entry.invalid_rating",
+        $"Ratings must be whole numbers from {Entry.MinRating} to {Entry.MaxRating}.",
+        ErrorType.Validation);
 
     public static readonly Error InvalidRange = new(
         "entry.invalid_range",

@@ -10,20 +10,13 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Possible fix:** add a SQLite generated column with EF Core `HasComputedColumnSql("Physical + Mental + Emotional", stored: false)` in one migration. The API response does not need to change.
 - **Revisit when:** insights (step 6) or graph queries need to filter/sort by total in SQL, or data grows large enough that loading entries into memory is slow.
 
-## Note length is not enforced by the database
+## Note length is only checked by the DTO
 
-- **Now:** `EntryConfiguration` uses `HasMaxLength(500)` for `Note`, but SQLite ignores text lengths, so only the API's DTO validation stops notes longer than 500 characters.
-- **Why:** kept to the standard one-line EF Core rule.
-- **Limitation:** anything that writes to the database without going through the DTO (a bug, a future background job, a manual script) can store longer notes.
-- **Possible fix:** add a check constraint `length(Note) <= 500` in `EntryConfiguration` and a migration.
-- **Revisit when:** anything other than the API starts writing entries, or before moving to production.
-
-## Rating check is one combined constraint
-
-- **Now:** one check constraint `CK_Entries_Ratings` covers Physical, Mental and Emotional together.
-- **Limitation:** if it fails, the database error doesn't say which rating was out of range. (Users normally get the DTO's specific error first, so this only affects debugging.)
-- **Possible fix:** split into `CK_Entries_Physical`, `CK_Entries_Mental`, `CK_Entries_Emotional` with a migration.
-- **Revisit when:** a check-constraint failure is ever hard to debug.
+- **Now:** notes are encrypted (stored as BLOBs), so the database can't check their length; only the API's DTO validation stops notes longer than 500 characters. Ratings are checked twice (DTO and `EntryService`), notes only once.
+- **Why:** a database check constraint can't read ciphertext.
+- **Limitation:** anything that writes entries without the DTO (a bug, a future background job) can store longer notes.
+- **Possible fix:** add a note-length check to `EntryService` next to the rating check.
+- **Revisit when:** anything other than the API starts writing entries.
 
 ## No caching
 
@@ -61,7 +54,7 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 
 - **Now (planned, step 5):** notes and ratings are encrypted in the database, but the server holds the keys and decrypts them.
 - **Why:** keeps server-side validation, insights and ML.NET possible; no data loss when a user forgets their password.
-- **Limitation:** someone with root on the server and access to the keys (i.e. the admin) can still decrypt. Dates are plain text, so *when* someone logged is visible. Rating ranges can't be enforced by a database check constraint on ciphertext; only C# validation guards them.
+- **Limitation:** someone with root on the server and access to the keys (i.e. the admin) can still decrypt. Dates are plain text, so *when* someone logged is visible. Rating ranges can't be enforced by a database check constraint on ciphertext; the DTO and `EntryService` check them instead.
 - **Possible fix:** end-to-end encryption with a key derived from the user's password (server stores only ciphertext), at the cost of server-side insights and password-loss recovery.
 - **Revisit when:** users need a technical guarantee rather than a policy promise.
 
@@ -96,3 +89,11 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Limitation:** a forgotten, leaked code still lets one stranger register.
 - **Possible fix:** an `ExpiresAt` set from config (e.g. 7 days), or periodically revoking old unused invites from the admin list.
 - **Revisit when:** invites are shared more widely than direct messages to friends.
+
+## Secrets live in environment variables
+
+- **Now:** `Jwt__SigningKey` and `Encryption__Key` come from `.env` (environment variables).
+- **Why:** simple and identical in development and Docker.
+- **Limitation:** on the server, anyone with Docker access can read them with `docker inspect`.
+- **Possible fix:** Docker secrets (files under `/run/secrets/`), with the app reading the key from a file path.
+- **Revisit when:** step 9 (deployment).

@@ -10,7 +10,7 @@ public sealed class AdminSeeder(
     IConfiguration configuration,
     ILogger<AdminSeeder> logger)
 {
-    public async Task SeedAsync()
+    public async Task SeedAsync(bool skipPasswordRules)
     {
         var userName = configuration["Admin:UserName"];
         var password = configuration["Admin:Password"];
@@ -28,7 +28,16 @@ public sealed class AdminSeeder(
             throw new InvalidOperationException($"Admin:TimeZone '{timeZone}' is not a known time zone.");
 
         var admin = new AppUser { UserName = userName, TimeZoneId = timeZone };
-        var created = await users.CreateAsync(admin, password);
+        IdentityResult created;
+        if (skipPasswordRules)
+        {
+            admin.PasswordHash = users.PasswordHasher.HashPassword(admin, password);
+            created = await users.CreateAsync(admin);
+        }
+        else
+        {
+            created = await users.CreateAsync(admin, password);
+        }
         if (!created.Succeeded)
         {
             throw new InvalidOperationException(

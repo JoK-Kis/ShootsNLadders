@@ -14,6 +14,9 @@ public sealed class EntryService(
 {
     public async Task<Result<Entry>> CreateAsync(Guid userId, CreateEntryInput input, CancellationToken ct = default)
     {
+        if (!AreValidRatings(input.Physical, input.Mental, input.Emotional))
+            return Result<Entry>.Failure(EntryErrors.InvalidRating);
+
         var now = time.GetUtcNow().UtcDateTime;
 
         var zone = await profiles.GetTimeZoneAsync(userId, ct);
@@ -69,6 +72,9 @@ public sealed class EntryService(
 
     public async Task<Result<Entry>> UpdateAsync(Guid userId, DateOnly date, UpdateEntryInput input, CancellationToken ct = default)
     {
+        if (!AreValidRatings(input.Physical, input.Mental, input.Emotional))
+            return Result<Entry>.Failure(EntryErrors.InvalidRating);
+
         var entry = await entries.GetByDateAsync(userId, date, ct);
         if (entry is null)
             return Result<Entry>.Failure(EntryErrors.NotFound);
@@ -92,6 +98,9 @@ public sealed class EntryService(
         await unitOfWork.SaveChangesAsync(ct);
         return Result.Success();
     }
+
+    private static bool AreValidRatings(params int[] ratings)
+        => ratings.All(r => r is >= Entry.MinRating and <= Entry.MaxRating);
 
     private static string? NormalizeNote(string? note)
         => string.IsNullOrWhiteSpace(note) ? null : note.Trim();

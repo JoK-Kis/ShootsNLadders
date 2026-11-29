@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129191218_AddUserTimeZone";
+    public override string LastMigrationId => "20261129191905_EncryptEntryFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -160,18 +160,20 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateOnly>("Date")
                     .HasColumnType("TEXT");
 
-                b.Property<int>("Emotional")
-                    .HasColumnType("INTEGER");
+                b.Property<byte[]>("Emotional")
+                    .IsRequired()
+                    .HasColumnType("BLOB");
 
-                b.Property<int>("Mental")
-                    .HasColumnType("INTEGER");
+                b.Property<byte[]>("Mental")
+                    .IsRequired()
+                    .HasColumnType("BLOB");
 
-                b.Property<string>("Note")
-                    .HasMaxLength(500)
-                    .HasColumnType("TEXT");
+                b.Property<byte[]>("Note")
+                    .HasColumnType("BLOB");
 
-                b.Property<int>("Physical")
-                    .HasColumnType("INTEGER");
+                b.Property<byte[]>("Physical")
+                    .IsRequired()
+                    .HasColumnType("BLOB");
 
                 b.Property<Guid>("UserId")
                     .HasColumnType("TEXT");
@@ -181,10 +183,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId", "Date")
                     .IsUnique();
 
-                b.ToTable("Entries", t =>
-                    {
-                        t.HasCheckConstraint("CK_Entries_Ratings", "Physical BETWEEN 1 AND 10 AND Mental BETWEEN 1 AND 10 AND Emotional BETWEEN 1 AND 10");
-                    });
+                b.ToTable("Entries");
             });
 
         modelBuilder.Entity("ShootsNLadders.Infrastructure.Identity.AppUser", b =>

@@ -20,7 +20,7 @@ Work in progress. The backend is being built first, one piece at a time.
 - [x] Password reset with recovery codes and admin reset codes
 - [x] Rate limiting per endpoint group (unassigned endpoints get the strictest limit)
 - [x] Per-user time zones (no logging days that haven't started for you yet)
-- [ ] Encryption of notes and ratings
+- [x] Notes and ratings encrypted in the database (AES-256-GCM)
 - [ ] Tests
 
 See the roadmap below for what comes after that.
@@ -54,7 +54,7 @@ Dependencies point inwards: **Api → Core ← Infrastructure**. Core doesn't kn
 ```bash
 cd server
 dotnet tool restore            # installs the pinned dotnet-ef tool
-cp .env.example .env           # local config (git-ignored)
+cp .env.example .env           # working dev config (git-ignored); admin login is admin / dev
 dotnet ef database update --project src/ShootsNLadders.Infrastructure --startup-project src/ShootsNLadders.Api
 dotnet run --project src/ShootsNLadders.Api
 ```
@@ -77,12 +77,12 @@ The API listens on `http://localhost:5035`:
 - `DELETE /api/entries/{date}` permanently deletes a day (204, or 404 if none)
 - `GET /openapi/v1.json` is the OpenAPI description (development only)
 
-The app refuses to start if `ConnectionStrings__Default` or a `Jwt__SigningKey` of at least 32 characters is missing from `.env`. Set `Admin__UserName` and `Admin__Password` in `.env` to create the first (admin) user on startup.
+The app refuses to start if `ConnectionStrings__Default`, a `Jwt__SigningKey` of at least 32 characters or a valid `Encryption__Key` is missing from `.env`. The example file creates the admin user `admin` / `dev` on first start. Its keys are public development values; the app refuses to start outside Development while they're still set.
 
 ## Configuration
 
 - `appsettings.json` (committed): settings that are the same everywhere and not secret, like logging levels.
-- `server/.env` (git-ignored): per-machine values and secrets, like the connection string. Loaded with the DotNetEnv package in development. In production, Docker Compose passes it to the container with `env_file:`.
+- `server/.env` (git-ignored): per-machine values and secrets, like the connection string, the JWT signing key and the encryption key. **Back up `Encryption__Key`: without it, entries can't be decrypted.** Loaded with the DotNetEnv package in development. In production, Docker Compose passes it to the container with `env_file:`.
 
 ## Roadmap
 

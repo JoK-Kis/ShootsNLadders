@@ -5,11 +5,13 @@ using Microsoft.EntityFrameworkCore;
 using ShootsNLadders.Core.Common;
 using ShootsNLadders.Core.Entities;
 using ShootsNLadders.Core.Interfaces;
+using ShootsNLadders.Infrastructure.Data.Configurations;
 using ShootsNLadders.Infrastructure.Identity;
+using ShootsNLadders.Infrastructure.Security;
 
 namespace ShootsNLadders.Infrastructure.Data;
 
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options, FieldEncryptor encryptor)
     : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IUnitOfWork
 {
     private const int SqliteConstraintUnique = 2067;
@@ -41,5 +43,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        // Skipped by the scan above because it needs the encryptor, so applied by hand.
+        modelBuilder.ApplyConfiguration(new EntryConfiguration(encryptor));
     }
 }

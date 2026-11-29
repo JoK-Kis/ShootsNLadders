@@ -6,16 +6,20 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using ShootsNLadders.Api;
 using ShootsNLadders.Api.RateLimiting;
 using ShootsNLadders.Core.Interfaces;
 using ShootsNLadders.Core.Services;
 using ShootsNLadders.Infrastructure.Data;
 using ShootsNLadders.Infrastructure.Identity;
 using ShootsNLadders.Infrastructure.Repositories;
+using ShootsNLadders.Infrastructure.Security;
 
 Env.TraversePath().NoClobber().Load();
 
 var builder = WebApplication.CreateBuilder(args);
+
+DevelopmentSecrets.EnsureNotUsedOutsideDevelopment(builder.Configuration, builder.Environment);
 
 var connectionString = builder.Configuration.GetConnectionString("Default");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -27,6 +31,13 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
+
+builder.Services.AddOptions<EncryptionOptions>()
+    .BindConfiguration(EncryptionOptions.SectionName)
+    .ValidateDataAnnotations()
+    .Validate(o => EncryptionOptions.IsValidKey(o.Key), "Encryption:Key must be 32 random bytes, base64-encoded.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<FieldEncryptor>();
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
 // Must be the same AppDbContext instance, or saves silently do nothing.
@@ -90,7 +101,7 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    await scope.ServiceProvider.GetRequiredService<AdminSeeder>().SeedAsync();
+    await scope.ServiceProvider.GetRequiredService<AdminSeeder>().SeedAsync(skipPasswordRules: app.Environment.IsDevelopment());
 }
 
 if (app.Environment.IsDevelopment())
