@@ -48,8 +48,14 @@ public sealed class EntryService(
         return Result<Entry>.Success(entry);
     }
 
-    public Task<IReadOnlyList<Entry>> GetAllAsync(CancellationToken ct = default)
-        => entries.GetAllAsync(ct);
+    public async Task<Result<IReadOnlyList<Entry>>> GetRangeAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default)
+    {
+        if (from > to)
+            return Result<IReadOnlyList<Entry>>.Failure(EntryErrors.InvalidRange);
+
+        var list = await entries.GetRangeAsync(from, to, ct);
+        return Result<IReadOnlyList<Entry>>.Success(list);
+    }
 
     public async Task<Result<Entry>> GetByDateAsync(DateOnly date, CancellationToken ct = default)
     {

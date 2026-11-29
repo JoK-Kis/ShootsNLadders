@@ -26,7 +26,7 @@ A daily check-in: each user rates how they feel from 1–10 in three categories 
 
 A 2017 MacBook Pro (i5), wiped and running Ubuntu Server as a dedicated server. Public access through router port forwarding, DuckDNS and Let's Encrypt HTTPS (likely through Caddy). Before deploying, check that the ISP gives a real public IP (not CGNAT).
 
-**Deployment uses Docker + Docker Compose** (decided 2026-11-28): the API and Caddy run as containers on the server, started with `docker compose up`. Details to decide in step 8:
+**Deployment uses Docker + Docker Compose** (decided 2026-11-28): the API and Caddy run as containers on the server, started with `docker compose up`. Details to decide in step 9:
 - Image build: .NET's built-in container publishing (`dotnet publish /t:PublishContainer`) vs a hand-written Dockerfile.
 - The server is Intel (x64) while the dev Mac is Apple Silicon (ARM): images must be built for `linux/amd64`.
 - The SQLite file must live on a Docker volume (otherwise rebuilding the container deletes the data); backups copy that volume's file.
@@ -42,8 +42,11 @@ A 2017 MacBook Pro (i5), wiped and running Ubuntu Server as a dedicated server. 
 5. Accounts and invite codes
 6. Rule-based insights
 7. Daily push reminders
-8. Deployment to the MacBook server
-9. Later: offline logging, backups, ML.NET predictions
+8. CI/CD: automated build/test on every push and automated deploys (details decided in that step)
+9. Deployment to the MacBook server
+10. Later: offline logging, backups, ML.NET predictions
+
+**Workers** (CI/CD runners, background jobs) run on the same MacBook server as the app, not on separate machines.
 
 ## Project layout (layered / clean architecture)
 
@@ -86,6 +89,7 @@ Core, Infrastructure and Api projects exist; the test folders hold `.gitkeep` pl
 - **HTTP errors:** every error response is ProblemDetails (RFC 9457) with an extra `code` field. Controllers turn a failed `Result` into a response with `this.Problem(result.Error!)` (`Api/Extensions/ProblemExtensions.cs`): Validation → 400, NotFound → 404, Conflict → 409.
 - **Controllers:** return `ActionResult<T>` with `[ProducesResponseType]` for each status. Creating returns 201 with a `Location` header built by `CreatedAtAction(nameof(GetByDate), ...)`; pass the date as a `yyyy-MM-dd` string (a `DateOnly` route value is formatted as `11/28/2026`). Route dates bind straight to `DateOnly` parameters (`[HttpGet("{date}")]`, invalid → 400); no route constraints. `PUT` returns 200 with the updated entry.
 - **Editing and deleting (step 3):** `GET/PUT/DELETE /api/entries/{date}`. `PUT` replaces an existing entry (all fields; 404 if the day has none) and never creates one; `POST` stays the only way to create. The date in the URL identifies the entry and can't be changed (delete + create instead). Delete is a hard delete and returns 204 (404 if nothing to delete). Operations without a return value use the non-generic `Result`. No `UpdatedAt` column for now.
+- **Graph data (step 4):** `GET /api/entries?from=&to=` filters the existing list (both optional, inclusive; omitted = unbounded, none = all history). No maximum span (the frontend will have presets like this week/month, a from–to picker and all history). `from` > `to` → 400 `entry.invalid_range`. Only days with entries are returned; missing days are never invented (the graph shows them as gaps, final look decided with the design). The repository/service method is `GetRangeAsync(DateOnly? from, DateOnly? to)`, replacing `GetAllAsync`.
 - **Services have interfaces** (e.g. `IEntryService`) in `Core/Interfaces/`; controllers depend on the interface.
 - **Time:** never call `DateTime.UtcNow` directly; inject .NET's `TimeProvider` so tests can use `FakeTimeProvider`.
 - **Future dates:** rejected if after UTC today + 1 day (see `redflags.md`; per-user time zones in step 5).

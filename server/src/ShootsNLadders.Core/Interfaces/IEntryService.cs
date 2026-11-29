@@ -8,7 +8,7 @@ public interface IEntryService
 {
     Task<Result<Entry>> CreateAsync(CreateEntryInput input, CancellationToken ct = default);
 
-    Task<IReadOnlyList<Entry>> GetAllAsync(CancellationToken ct = default);
+    Task<Result<IReadOnlyList<Entry>>> GetRangeAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default);
 
     Task<Result<Entry>> GetByDateAsync(DateOnly date, CancellationToken ct = default);
 

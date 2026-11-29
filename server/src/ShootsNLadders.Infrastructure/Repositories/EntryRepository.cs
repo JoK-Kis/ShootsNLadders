@@ -14,9 +14,15 @@ public sealed class EntryRepository(AppDbContext db) : IEntryRepository
     public Task<Entry?> GetByDateAsync(DateOnly date, CancellationToken ct = default)
         => db.Entries.FirstOrDefaultAsync(e => e.Date == date, ct);
 
-    public async Task<IReadOnlyList<Entry>> GetAllAsync(CancellationToken ct = default)
-        => await db.Entries
-            .AsNoTracking()
-            .OrderByDescending(e => e.Date)
-            .ToListAsync(ct);
+    public async Task<IReadOnlyList<Entry>> GetRangeAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default)
+    {
+        var query = db.Entries.AsNoTracking();
+
+        if (from is not null)
+            query = query.Where(e => e.Date >= from);
+        if (to is not null)
+            query = query.Where(e => e.Date <= to);
+
+        return await query.OrderByDescending(e => e.Date).ToListAsync(ct);
+    }
 }

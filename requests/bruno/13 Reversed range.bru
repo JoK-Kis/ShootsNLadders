@@ -1,0 +1,20 @@
+meta {
+  name: 13 Reversed range
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/entries?from={{today}}&to={{weekAgo}}
+  body: none
+  auth: none
+}
+
+params:query {
+  from: {{today}}
+  to: {{weekAgo}}
+}
+
+docs {
+  Expect 400, code "entry.invalid_range".
+}

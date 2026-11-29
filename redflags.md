@@ -47,7 +47,7 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Why:** one clear meaning per method while learning; matches the REST norm when create and edit are separate.
 - **Limitation:** a client must know whether a day already exists to pick POST or PUT. Retrying after a lost connection isn't automatically safe for creates.
 - **Possible fix:** make `PUT /api/entries/{date}` an upsert (create-or-replace), which is idempotent and safe to retry.
-- **Revisit when:** step 9 (offline logging), where the phone queues saves and retries them when it reconnects.
+- **Revisit when:** step 10 (offline logging), where the phone queues saves and retries them when it reconnects.
 
 ## Delete loads the entry first
 
@@ -56,3 +56,11 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Limitation:** one extra round trip per delete.
 - **Possible fix:** EF Core's built-in `ExecuteDeleteAsync` (one statement; returns rows affected, 0 → 404). It runs immediately and bypasses the change tracker and `SaveChangesAsync`.
 - **Revisit when:** bulk deletes are needed (e.g. deleting a user's account in step 5) or deletes are measurably slow.
+
+## No maximum date range
+
+- **Now:** `GET /api/entries?from=&to=` has no limit on the span; no parameters returns all history.
+- **Why:** the frontend needs "all history"; a few users' data is tiny (a year is 365 rows per user).
+- **Limitation:** response size grows with history.
+- **Possible fix:** paging, or weekly/monthly averages for long ranges.
+- **Revisit when:** all-history graphs feel slow on a phone.

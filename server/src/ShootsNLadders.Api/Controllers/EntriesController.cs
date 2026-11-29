@@ -27,10 +27,14 @@ public sealed class EntriesController(IEntryService entryService) : ControllerBa
 
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<EntryResponse>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<EntryResponse>>> GetAll(CancellationToken ct)
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<IReadOnlyList<EntryResponse>>> GetRange(
+        [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, CancellationToken ct)
     {
-        var entries = await entryService.GetAllAsync(ct);
-        return Ok(entries.Select(EntryResponse.From).ToList());
+        var result = await entryService.GetRangeAsync(from, to, ct);
+        return result.IsSuccess
+            ? Ok(result.Value.Select(EntryResponse.From).ToList())
+            : this.Problem(result.Error!);
     }
 
     [HttpGet("{date}")]

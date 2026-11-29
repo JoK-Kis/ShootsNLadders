@@ -10,5 +10,5 @@ public interface IEntryRepository
 
     Task<Entry?> GetByDateAsync(DateOnly date, CancellationToken ct = default);
 
-    Task<IReadOnlyList<Entry>> GetAllAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<Entry>> GetRangeAsync(DateOnly? from, DateOnly? to, CancellationToken ct = default);
 }

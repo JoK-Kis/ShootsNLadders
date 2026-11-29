@@ -83,3 +83,9 @@ DELETE {{baseUrl}}/api/entries/{{$localDatetime 'YYYY-MM-DD'}}
 
 ### 11. Delete it again → 404, code "entry.not_found"
 DELETE {{baseUrl}}/api/entries/{{$localDatetime 'YYYY-MM-DD'}}
+
+### 12. Last 7 days → 200, only days with entries, newest first
+GET {{baseUrl}}/api/entries?from={{$localDatetime 'YYYY-MM-DD' -7 d}}&to={{$localDatetime 'YYYY-MM-DD'}}
+
+### 13. Reversed range → 400, code "entry.invalid_range"
+GET {{baseUrl}}/api/entries?from={{$localDatetime 'YYYY-MM-DD'}}&to={{$localDatetime 'YYYY-MM-DD' -7 d}}

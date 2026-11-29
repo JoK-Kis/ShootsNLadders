@@ -14,6 +14,7 @@ Work in progress. The backend is being built first, one piece at a time.
 - [x] DTOs and `EntriesController` (save and list entries)
 - [x] First database migration
 - [x] Edit and delete past days (`GET`/`PUT`/`DELETE /api/entries/{date}`)
+- [x] Graph data: filter entries by date range (`?from=&to=`)
 - [ ] Tests
 
 See the roadmap below for what comes after that.
@@ -55,7 +56,7 @@ dotnet run --project src/ShootsNLadders.Api
 The API listens on `http://localhost:5035`:
 
 - `POST /api/entries` logs a day, e.g. `{ "date": "2026-11-28", "physical": 7, "mental": 5, "emotional": 6, "note": "gym day" }`
-- `GET /api/entries` lists all entries, newest first
+- `GET /api/entries` lists entries, newest first. Optional `?from=2026-11-01&to=2026-11-30` (inclusive, either can be left out) filters by date; no parameters returns all history
 - `GET /api/entries/{date}` returns one day, e.g. `/api/entries/2026-11-28` (404 if none)
 - `PUT /api/entries/{date}` replaces a day's ratings and note, e.g. `{ "physical": 8, "mental": 6, "emotional": 7 }` (404 if the day has no entry; never creates)
 - `DELETE /api/entries/{date}` permanently deletes a day (204, or 404 if none)
@@ -73,12 +74,13 @@ The app refuses to start if `ConnectionStrings__Default` is missing from `.env`.
 1. Skeleton and file layout
 2. Save and list daily entries ✓
 3. Edit and delete past days ✓
-4. Graph data: ratings over a date range ← *next*
-5. Accounts and invite codes
+4. Graph data: ratings over a date range ✓
+5. Accounts and invite codes ← *next*
 6. Rule-based insights (burnout, mental load)
 7. Daily push reminders
-8. Deployment to the home server
-9. Later: offline logging, backups, ML.NET predictions
+8. CI/CD (build, test and deploy automatically; runners on the home server)
+9. Deployment to the home server
+10. Later: offline logging, backups, ML.NET predictions
 
 ## Docs for contributors
 

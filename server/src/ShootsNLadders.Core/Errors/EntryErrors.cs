@@ -18,4 +18,9 @@ public static class EntryErrors
         "entry.not_found",
         "No entry exists for this date.",
         ErrorType.NotFound);
+
+    public static readonly Error InvalidRange = new(
+        "entry.invalid_range",
+        "'from' must be on or before 'to'.",
+        ErrorType.Validation);
 }
