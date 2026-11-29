@@ -1,10 +1,12 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using DotNetEnv;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using ShootsNLadders.Api.RateLimiting;
 using ShootsNLadders.Core.Interfaces;
 using ShootsNLadders.Core.Services;
 using ShootsNLadders.Infrastructure.Data;
@@ -67,6 +69,22 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
     });
 builder.Services.AddAuthorization();
 
+builder.Services.AddOptions<RateLimitOptions>()
+    .BindConfiguration(RateLimitOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = RateLimitPolicies.OnRejected;
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(RateLimitPolicies.Fallback);
+    options.AddPolicy(RateLimitGroups.Auth, context => RateLimitPolicies.PerIp(context, o => o.Auth));
+    options.AddPolicy(RateLimitGroups.Session, context => RateLimitPolicies.PerIp(context, o => o.Session));
+    options.AddPolicy(RateLimitGroups.Write, context => RateLimitPolicies.PerUser(context, o => o.Write));
+    options.AddPolicy(RateLimitGroups.Read, context => RateLimitPolicies.PerUser(context, o => o.Read));
+    options.AddPolicy(RateLimitGroups.Admin, context => RateLimitPolicies.PerUser(context, o => o.Admin));
+});
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -83,7 +101,9 @@ app.UseStatusCodePages();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
+RateLimitPolicies.EnsureEveryEndpointHasGroup(app);
 
 app.Run();

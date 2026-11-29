@@ -18,7 +18,8 @@ Work in progress. The backend is being built first, one piece at a time.
 - [x] Login, refresh and logout (JWT access token + rotating refresh cookie); entries are private per user
 - [x] Invite codes and registration
 - [x] Password reset with recovery codes and admin reset codes
-- [ ] Rate limiting, per-user time zones, encryption
+- [x] Rate limiting per endpoint group (unassigned endpoints get the strictest limit)
+- [ ] Per-user time zones, encryption
 - [ ] Tests
 
 See the roadmap below for what comes after that.

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using ShootsNLadders.Api.RateLimiting;
 using ShootsNLadders.Api.Dtos;
 using ShootsNLadders.Api.Extensions;
 using ShootsNLadders.Core.Interfaces;
@@ -12,6 +14,7 @@ namespace ShootsNLadders.Api.Controllers;
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 public sealed class EntriesController(IEntryService entryService) : ControllerBase
 {
+    [EnableRateLimiting(RateLimitGroups.Write)]
     [HttpPost]
     [ProducesResponseType<EntryResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -28,6 +31,7 @@ public sealed class EntriesController(IEntryService entryService) : ControllerBa
         return CreatedAtAction(nameof(GetByDate), new { date = response.Date.ToString("yyyy-MM-dd") }, response);
     }
 
+    [EnableRateLimiting(RateLimitGroups.Read)]
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<EntryResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -40,6 +44,7 @@ public sealed class EntriesController(IEntryService entryService) : ControllerBa
             : this.Problem(result.Error!);
     }
 
+    [EnableRateLimiting(RateLimitGroups.Read)]
     [HttpGet("{date}")]
     [ProducesResponseType<EntryResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -50,6 +55,7 @@ public sealed class EntriesController(IEntryService entryService) : ControllerBa
         return result.IsSuccess ? Ok(EntryResponse.From(result.Value)) : this.Problem(result.Error!);
     }
 
+    [EnableRateLimiting(RateLimitGroups.Write)]
     [HttpPut("{date}")]
     [ProducesResponseType<EntryResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -60,6 +66,7 @@ public sealed class EntriesController(IEntryService entryService) : ControllerBa
         return result.IsSuccess ? Ok(EntryResponse.From(result.Value)) : this.Problem(result.Error!);
     }
 
+    [EnableRateLimiting(RateLimitGroups.Write)]
     [HttpDelete("{date}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]

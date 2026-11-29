@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using ShootsNLadders.Api.RateLimiting;
 using ShootsNLadders.Api.Dtos;
 using ShootsNLadders.Api.Extensions;
 using ShootsNLadders.Core.Interfaces;
@@ -14,6 +16,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     private const string RefreshCookie = "refresh_token";
     private const string RefreshCookiePath = "/api/auth";
 
+    [EnableRateLimiting(RateLimitGroups.Auth)]
     [HttpPost("register")]
     [ProducesResponseType<RegisterResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -28,6 +31,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
         return Ok(RegisterResponse.From(result.Value));
     }
 
+    [EnableRateLimiting(RateLimitGroups.Auth)]
     [HttpPost("login")]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -38,6 +42,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
         return result.IsSuccess ? Ok(Issue(result.Value)) : this.Problem(result.Error!);
     }
 
+    [EnableRateLimiting(RateLimitGroups.Session)]
     [HttpPost("refresh")]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
@@ -53,6 +58,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
         return Ok(Issue(result.Value));
     }
 
+    [EnableRateLimiting(RateLimitGroups.Session)]
     [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Logout(CancellationToken ct)
@@ -62,6 +68,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
         return NoContent();
     }
 
+    [EnableRateLimiting(RateLimitGroups.Auth)]
     [HttpPost("reset-password")]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -73,6 +80,7 @@ public sealed class AuthController(IAuthService authService) : ControllerBase
     }
 
     [Authorize]
+    [EnableRateLimiting(RateLimitGroups.Write)]
     [HttpPost("recovery-codes")]
     [ProducesResponseType<RecoveryCodesResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]

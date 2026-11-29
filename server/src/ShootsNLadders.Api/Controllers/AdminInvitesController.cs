@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using ShootsNLadders.Api.RateLimiting;
 using ShootsNLadders.Api.Dtos;
 using ShootsNLadders.Api.Extensions;
 using ShootsNLadders.Core.Interfaces;
@@ -9,6 +11,7 @@ namespace ShootsNLadders.Api.Controllers;
 
 [ApiController]
 [Authorize(Roles = Roles.Admin)]
+[EnableRateLimiting(RateLimitGroups.Admin)]
 [Route("api/admin/invites")]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
