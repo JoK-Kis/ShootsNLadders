@@ -135,7 +135,7 @@ Content-Type: application/json
 
 {
   "userName": "friend1",
-  "password": "Change-me1",
+  "password": "first login phrase",
   "inviteCode": "{{invite.response.body.code}}",
   "timeZone": "Europe/Vilnius"
 }
@@ -147,7 +147,7 @@ Content-Type: application/json
 {
   "userName": "friend1",
   "recoveryCode": "XXXX-XXXX-XXXX",
-  "newPassword": "Change-me2"
+  "newPassword": "second login phrase"
 }
 
 ### 18. New recovery codes (logged in, needs the current password) → 200 with 8 codes

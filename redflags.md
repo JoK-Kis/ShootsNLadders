@@ -78,9 +78,9 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 
 - **Now:** failed logins are only limited per IP (5/min). Identity's account lockout is off.
 - **Why:** nobody can lock a friend out on purpose, and no lockout message reveals which usernames exist.
-- **Limitation:** a distributed attack (many IPs) can keep guessing one account's password. Password rules are still Identity's defaults.
-- **Possible fix:** a strong minimum password length (to be discussed), or per-account growing delays instead of a hard lock.
-- **Revisit when:** deciding password rules, or before exposing the server publicly (step 11).
+- **Limitation:** a distributed attack (many IPs) can keep guessing one account's password. Mitigated by the password rules (12+ characters, common passwords rejected).
+- **Possible fix:** per-account growing delays instead of a hard lock, or a second factor.
+- **Revisit when:** before exposing the server publicly (step 11).
 
 ## Invite codes never expire
 
