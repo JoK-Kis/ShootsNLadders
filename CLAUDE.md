@@ -27,10 +27,12 @@ A daily check-in: each user rates how they feel from 1–10 in three categories 
 A 2017 MacBook Pro (i5), wiped and running Ubuntu Server as a dedicated server. Public access through router port forwarding, DuckDNS and Let's Encrypt HTTPS (likely through Caddy). Before deploying, check that the ISP gives a real public IP (not CGNAT).
 
 **Deployment uses Docker + Docker Compose** (decided 2026-11-28): the API and Caddy run as containers on the server, started with `docker compose up`. Details to decide in step 7 (Docker is set up together with CI/CD; deployment itself is step 11):
-- Image build: .NET's built-in container publishing (`dotnet publish /t:PublishContainer`) vs a hand-written Dockerfile.
-- The server is Intel (x64) while the dev Mac is Apple Silicon (ARM): images must be built for `linux/amd64`.
+- Image build (decided): a hand-written multi-stage `Dockerfile` (SDK stage builds, runtime stage runs), not `dotnet publish /t:PublishContainer`.
+- The server is Intel (x64) while the dev Mac is Apple Silicon (ARM): images must be built for `linux/amd64` (GitHub's x64 runners do this natively; local builds need `--platform linux/amd64`).
 - The SQLite file must live on a Docker volume (otherwise rebuilding the container deletes the data); backups copy that volume's file.
-- How the migration bundle runs (e.g. a one-off container before the API starts).
+- Migrations (decided): the bundle ships inside the API image (`/app/efbundle`) and runs as a one-off container (`efbundle --connection ...`) after backing up the database and before the API starts. EF builds the context through `Infrastructure/Data/DesignTimeDbContextFactory.cs` (connection string from `ConnectionStrings__Default`, else `Data Source=shootsnladders.db`; throwaway encryption key), so migrations never run `Program.cs` and need no secrets besides the connection string.
+- Runtime image (decided): `aspnet:11.0-resolute-chiseled-extra` (distroless, non-root UID 1654, includes the tzdata that IANA time zones need; plain `-chiseled` would break them). No shell inside. The image ships an empty `/data` owned by the app user so a new named volume mounted there is writable.
+- CI (decided, `.github/workflows/ci.yml`): every push and pull request runs `dotnet build` + `dotnet test` (Release) and builds the image; only pushes to `main` and `v*` tags push it to GitHub Container Registry (`ghcr.io/jok-kis/shootsnladders-api`, logged in with the built-in `GITHUB_TOKEN`). Tags from `docker/metadata-action`: `sha-<commit>` on every push, `latest` on `main`, `1.0.0` + `1.0` on a `v1.0.0` git tag. Third-party actions are pinned to full commit SHAs (version in a trailing comment).
 - Config: Compose's `env_file:` reads the same `.env` format, replacing systemd `EnvironmentFile=`.
 
 ## Feature roadmap
@@ -50,7 +52,7 @@ Steps 1–11 are version 1.0.
 11. Deployment of version 1.0 to the MacBook server
 12. Later: offline logging, backups, ML.NET predictions
 
-**Workers** (CI/CD runners, background jobs) run on the same MacBook server as the app, not on separate machines.
+**CI** runs on GitHub Actions with GitHub-hosted runners (the repo is public, and GitHub warns against self-hosted runners on public repos: fork pull requests could run code on the server). CI builds, tests and produces the image; the MacBook only pulls and runs finished images. **Background jobs** (e.g. reminders) run on the same MacBook server as the app, not on separate machines.
 
 ## Project layout (layered / clean architecture)
 

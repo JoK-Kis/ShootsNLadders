@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using ShootsNLadders.Core.Common;
 using ShootsNLadders.Core.Entities;
 using ShootsNLadders.Core.Interfaces;
@@ -38,6 +39,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, FieldEn
             throw new UniqueConstraintException("A unique constraint was violated while saving.", ex);
         }
     }
+
+    // The scan's warning about skipping EntryConfiguration is expected; it's applied by hand below.
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        => optionsBuilder.ConfigureWarnings(w => w.Ignore(CoreEventId.SkippedEntityTypeConfigurationWarning));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
