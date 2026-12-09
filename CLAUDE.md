@@ -79,7 +79,7 @@ server/
 
 Dependency direction: Api → Core ← Infrastructure (Api also references Infrastructure only to register its classes in `Program.cs`). Core references nothing.
 
-Core, Infrastructure and Api projects exist; the test folders hold `.gitkeep` placeholders until their projects are created. "ShootsNLadders" is the project name (from the folder name "Shoots and laders").
+Core, Infrastructure, Api and Core.Tests projects exist, all listed in `server/ShootsNLadders.slnx`; the Api.Tests folder holds a `.gitkeep` placeholder until its project is created. "ShootsNLadders" is the project name (from the folder name "Shoots and laders").
 
 ## Design decisions
 
@@ -121,7 +121,7 @@ Core, Infrastructure and Api projects exist; the test folders hold `.gitkeep` pl
 - **Dependency injection:** all registrations are written directly in the Api's `Program.cs` (no `AddInfrastructure()` extension, no assembly scanning). Plain `AddDbContext<AppDbContext>` (no pooling). The connection string is read and checked in `Program.cs`, then passed to EF Core as a plain string.
 - **`IUnitOfWork` registration:** `AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>())` so it is the same instance the repositories use. Never `AddScoped<IUnitOfWork, AppDbContext>()` (creates a second context; saves silently do nothing).
 - **Lifetimes:** scoped for anything that touches the database (`AppDbContext`, `IUnitOfWork`, repositories, services). Singleton only for things with no per-request/per-user state whose dependencies are all singletons (e.g. `TimeProvider.System`, later config, HTTP clients, background jobs). Never let a singleton depend on a scoped service (captive dependency).
-- **Tests:** xUnit, as step 6 (the backend is in place). Planned: hand-written fakes vs mocking library and assertion style still to decide; first target is `EntryServiceTests`.
+- **Tests:** xUnit, as step 6 (the backend is in place). Unit tests use hand-written fakes (no mocking library) plus .NET's `FakeTimeProvider`; assertions are plain xUnit `Assert.*` (no Shouldly/FluentAssertions). xUnit v3 on Microsoft.Testing.Platform (opted in by `server/global.json`; test projects need `<OutputType>Exe</OutputType>`, no VSTest packages). First target is `EntryServiceTests`.
 - **Trying the API:** no Swagger UI. Use Bruno (installed) and the VS Code REST Client extension (`.http` files, installed). Run the login request first: Bruno reads `userName` and the secret `password` from its Local environment; `entries.http` reads `API_USERNAME`/`API_PASSWORD` from the git-ignored `requests/.env` (keys in `requests/.env.example`).
 
 ## Known limitations
@@ -141,7 +141,8 @@ Run these from `server/` (the local `dotnet-ef` tool only works inside that fold
 dotnet tool restore                                  # first time on a machine: installs dotnet-ef from dotnet-tools.json
 cp .env.example .env                                 # first time: local config (git-ignored)
 
-dotnet build src/ShootsNLadders.Api                  # build everything the API needs
+dotnet build                                         # build every project in ShootsNLadders.slnx
+dotnet test                                          # run every test project (exit code 8 = zero tests ran)
 dotnet run --project src/ShootsNLadders.Api          # start the API on http://localhost:5035
 
 # Database migrations (files live in Infrastructure/Data/Migrations)

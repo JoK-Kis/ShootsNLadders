@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ShootsNLadders.Api/ShootsNLadders.Api.csproj" />
+    <Project Path="src/ShootsNLadders.Core/ShootsNLadders.Core.csproj" />
+    <Project Path="src/ShootsNLadders.Infrastructure/ShootsNLadders.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ShootsNLadders.Core.Tests/ShootsNLadders.Core.Tests.csproj" />
+  </Folder>
+</Solution>
