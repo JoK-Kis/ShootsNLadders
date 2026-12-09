@@ -5,6 +5,7 @@
     <Project Path="src/ShootsNLadders.Infrastructure/ShootsNLadders.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ShootsNLadders.Api.Tests/ShootsNLadders.Api.Tests.csproj" />
     <Project Path="tests/ShootsNLadders.Core.Tests/ShootsNLadders.Core.Tests.csproj" />
   </Folder>
 </Solution>

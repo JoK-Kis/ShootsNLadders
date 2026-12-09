@@ -79,7 +79,7 @@ server/
 
 Dependency direction: Api → Core ← Infrastructure (Api also references Infrastructure only to register its classes in `Program.cs`). Core references nothing.
 
-Core, Infrastructure, Api and Core.Tests projects exist, all listed in `server/ShootsNLadders.slnx`; the Api.Tests folder holds a `.gitkeep` placeholder until its project is created. "ShootsNLadders" is the project name (from the folder name "Shoots and laders").
+Core, Infrastructure, Api, Core.Tests and Api.Tests projects exist, all listed in `server/ShootsNLadders.slnx`. "ShootsNLadders" is the project name (from the folder name "Shoots and laders").
 
 ## Design decisions
 
@@ -121,7 +121,7 @@ Core, Infrastructure, Api and Core.Tests projects exist, all listed in `server/S
 - **Dependency injection:** all registrations are written directly in the Api's `Program.cs` (no `AddInfrastructure()` extension, no assembly scanning). Plain `AddDbContext<AppDbContext>` (no pooling). The connection string is read and checked in `Program.cs`, then passed to EF Core as a plain string.
 - **`IUnitOfWork` registration:** `AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>())` so it is the same instance the repositories use. Never `AddScoped<IUnitOfWork, AppDbContext>()` (creates a second context; saves silently do nothing).
 - **Lifetimes:** scoped for anything that touches the database (`AppDbContext`, `IUnitOfWork`, repositories, services). Singleton only for things with no per-request/per-user state whose dependencies are all singletons (e.g. `TimeProvider.System`, later config, HTTP clients, background jobs). Never let a singleton depend on a scoped service (captive dependency).
-- **Tests:** xUnit, as step 6 (the backend is in place). Unit tests use hand-written fakes (no mocking library) plus .NET's `FakeTimeProvider`; assertions are plain xUnit `Assert.*` (no Shouldly/FluentAssertions). xUnit v3 on Microsoft.Testing.Platform (opted in by `server/global.json`; test projects need `<OutputType>Exe</OutputType>`, no VSTest packages). First target is `EntryServiceTests`.
+- **Tests:** xUnit, as step 6 (the backend is in place). Unit tests use hand-written fakes (no mocking library) plus .NET's `FakeTimeProvider`; assertions are plain xUnit `Assert.*` (no Shouldly/FluentAssertions). xUnit v3 on Microsoft.Testing.Platform (opted in by `server/global.json`; test projects need `<OutputType>Exe</OutputType>`, no VSTest packages). Integration tests (`Api.Tests`) start the real app with `WebApplicationFactory` (`ApiFactory`): a temporary SQLite file per factory, migrated before start, and all config set in code with `UseSetting` (never the developer's `.env`; rate limits raised to 1000). A `UserFixture` class fixture registers one user per test class through the real invite + register flow; tests in a class use distinct dates. Cookies need an HTTPS client (`CreateHttpsClient()`). Real limits or a fake clock use `WithSetting`/`WithTime` (built on `WithWebHostBuilder`). JWT expiry can't be faked (the library's `TimeProvider` is internal), so tests check `exp − iat` instead.
 - **Trying the API:** no Swagger UI. Use Bruno (installed) and the VS Code REST Client extension (`.http` files, installed). Run the login request first: Bruno reads `userName` and the secret `password` from its Local environment; `entries.http` reads `API_USERNAME`/`API_PASSWORD` from the git-ignored `requests/.env` (keys in `requests/.env.example`).
 
 ## Known limitations
