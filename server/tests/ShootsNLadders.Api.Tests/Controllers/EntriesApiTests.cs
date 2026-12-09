@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -57,7 +58,7 @@ public sealed class EntriesApiTests(UserFixture fixture) : IClassFixture<UserFix
     [Fact]
     public async Task Create_FutureDate_Returns400()
     {
-        var future = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(2).ToString("yyyy-MM-dd");
+        var future = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(2).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         var response = await _user.PostAsJsonAsync("/api/entries", NewEntry(future), Ct);
 

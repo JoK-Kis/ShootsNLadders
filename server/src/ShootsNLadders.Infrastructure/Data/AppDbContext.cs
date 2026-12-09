@@ -44,12 +44,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, FieldEn
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         => optionsBuilder.ConfigureWarnings(w => w.Ignore(CoreEventId.SkippedEntityTypeConfigurationWarning));
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        base.OnModelCreating(modelBuilder);
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        base.OnModelCreating(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
         // Skipped by the scan above because it needs the encryptor, so applied by hand.
-        modelBuilder.ApplyConfiguration(new EntryConfiguration(encryptor));
+        builder.ApplyConfiguration(new EntryConfiguration(encryptor));
     }
 }

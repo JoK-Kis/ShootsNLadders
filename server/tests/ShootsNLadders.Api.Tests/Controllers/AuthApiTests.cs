@@ -267,7 +267,7 @@ public sealed class AuthApiTests(UserFixture fixture) : IClassFixture<UserFixtur
 
     private static string RefreshCookieValue(HttpResponseMessage response)
     {
-        var cookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("refresh_token="));
+        var cookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("refresh_token=", StringComparison.Ordinal));
         return cookie["refresh_token=".Length..cookie.IndexOf(';')];
     }
 }

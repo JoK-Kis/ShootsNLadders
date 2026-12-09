@@ -3,11 +3,13 @@ bin/
 obj/
 *.user
 .vs/
+TestResults/
 
 # SQLite database files (local data, never commit)
 *.db
 *.db-shm
 *.db-wal
+server/data/
 
 # Node / Vite
 node_modules/

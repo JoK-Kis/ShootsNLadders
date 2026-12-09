@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using ShootsNLadders.Api.RateLimiting;
 using ShootsNLadders.Api.Dtos;
 using ShootsNLadders.Api.Extensions;
+using ShootsNLadders.Api.RateLimiting;
 using ShootsNLadders.Core.Interfaces;
 using ShootsNLadders.Infrastructure.Identity;
 

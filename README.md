@@ -21,7 +21,9 @@ Work in progress. The backend is being built first, one piece at a time.
 - [x] Rate limiting per endpoint group (unassigned endpoints get the strictest limit)
 - [x] Per-user time zones (no logging days that haven't started for you yet)
 - [x] Notes and ratings encrypted in the database (AES-256-GCM)
-- [ ] Tests
+- [x] Tests: xUnit unit tests for the business rules and integration tests against the real app (80 tests)
+- [x] Docker image (distroless, non-root) and a `compose.yaml` that runs migrations before the API
+- [x] CI on GitHub Actions: formatting, analyzers as errors, vulnerable-package audit, tests with coverage, workflow and Dockerfile linting, image scanning, CodeQL, Dependabot; images are published to `ghcr.io/jok-kis/shootsnladders-api`
 
 See the roadmap below for what comes after that.
 
@@ -32,6 +34,7 @@ See the roadmap below for what comes after that.
 | Backend | C# / .NET 11, ASP.NET Core Web API (controllers) |
 | Database | SQLite through EF Core 11 |
 | Frontend (later) | React + Vite + TypeScript as an installable web app (PWA) |
+| CI | GitHub Actions; images on GitHub Container Registry |
 | Hosting (later) | Docker Compose on a 2017 MacBook Pro running Ubuntu Server, behind Caddy (HTTPS), DuckDNS and port forwarding |
 
 ## Project layout
@@ -42,7 +45,11 @@ server/
     ShootsNLadders.Api/             HTTP layer: controllers, DTOs, Program.cs
     ShootsNLadders.Core/            entities, business rules, interfaces (references nothing)
     ShootsNLadders.Infrastructure/  EF Core + SQLite: DbContext, table config, repositories
-  tests/                            (not created yet)
+  tests/
+    ShootsNLadders.Core.Tests/      unit tests (business rules, hand-written fakes)
+    ShootsNLadders.Api.Tests/       integration tests (real app in memory, temporary SQLite)
+  Dockerfile, compose.yaml          container image and how it runs on the server
+.github/                            CI, CodeQL and Dependabot
 ```
 
 Dependencies point inwards: **Api → Core ← Infrastructure**. Core doesn't know about EF Core or HTTP.
@@ -57,6 +64,14 @@ dotnet tool restore            # installs the pinned dotnet-ef tool
 cp .env.example .env           # working dev config (git-ignored); admin login is admin / dev
 dotnet ef database update --project src/ShootsNLadders.Infrastructure --startup-project src/ShootsNLadders.Api
 dotnet run --project src/ShootsNLadders.Api
+```
+
+Other useful commands (from `server/`):
+
+```bash
+dotnet test                    # all unit and integration tests (they never use your .env)
+dotnet format                  # fix formatting; CI fails if this would change anything
+ASPNETCORE_ENVIRONMENT=Development docker compose up --build   # try the container setup on http://localhost:8080
 ```
 
 The API listens on `http://localhost:5035`:
@@ -93,8 +108,8 @@ Steps 1–11 make up version 1.0.
 3. Edit and delete past days ✓
 4. Graph data: ratings over a date range ✓
 5. Accounts and invite codes ✓
-6. Tests ← *next*
-7. CI/CD + Docker
+6. Tests ✓
+7. CI/CD + Docker ← *finishing*
 8. Cycle tracking and insights (burnout, mental load), after research
 9. Frontend
 10. Daily push reminders

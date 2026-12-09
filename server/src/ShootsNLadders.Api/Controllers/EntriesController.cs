@@ -1,9 +1,10 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using ShootsNLadders.Api.RateLimiting;
 using ShootsNLadders.Api.Dtos;
 using ShootsNLadders.Api.Extensions;
+using ShootsNLadders.Api.RateLimiting;
 using ShootsNLadders.Core.Interfaces;
 
 namespace ShootsNLadders.Api.Controllers;
@@ -28,7 +29,7 @@ public sealed class EntriesController(IEntryService entryService) : ControllerBa
         var response = EntryResponse.From(result.Value);
 
         // String, not DateOnly: a DateOnly route value is formatted as 11/28/2026.
-        return CreatedAtAction(nameof(GetByDate), new { date = response.Date.ToString("yyyy-MM-dd") }, response);
+        return CreatedAtAction(nameof(GetByDate), new { date = response.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) }, response);
     }
 
     [EnableRateLimiting(RateLimitGroups.Read)]

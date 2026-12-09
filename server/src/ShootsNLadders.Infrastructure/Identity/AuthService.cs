@@ -238,7 +238,7 @@ public sealed class AuthService(
         if (list.Any(e => e.Code == nameof(IdentityErrorDescriber.DuplicateUserName)))
             return AuthErrors.UserNameTaken;
 
-        var passwordErrors = list.Where(e => e.Code.StartsWith("Password")).ToList();
+        var passwordErrors = list.Where(e => e.Code.StartsWith("Password", StringComparison.Ordinal)).ToList();
         return passwordErrors.Count > 0
             ? AuthErrors.WeakPassword(string.Join(" ", passwordErrors.Select(e => e.Description)))
             : AuthErrors.InvalidUserName(string.Join(" ", list.Select(e => e.Description)));

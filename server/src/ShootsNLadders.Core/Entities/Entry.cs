@@ -1,4 +1,5 @@
 namespace ShootsNLadders.Core.Entities;
+
 public class Entry
 {
     public const int MinRating = 1;

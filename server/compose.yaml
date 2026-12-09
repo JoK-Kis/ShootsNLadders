@@ -1,0 +1,29 @@
+name: shootsnladders
+
+x-image: &image
+  image: ghcr.io/jok-kis/shootsnladders-api:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+  build: .
+  platform: linux/amd64
+
+services:
+  migrate:
+    <<: *image
+    entrypoint: ["/app/efbundle"]
+    command: ["--connection", "Data Source=/data/app.db"]
+    volumes:
+      - ${DATA_DIR:-./data}:/data
+
+  api:
+    <<: *image
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      ConnectionStrings__Default: Data Source=/data/app.db
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ${DATA_DIR:-./data}:/data
+    restart: unless-stopped
