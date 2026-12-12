@@ -25,7 +25,7 @@ Work in progress. The backend is being built first, one piece at a time.
 - [x] Docker image (distroless, non-root) and a `compose.yaml` that runs migrations before the API
 - [x] CI on GitHub Actions: formatting, analyzers as errors, vulnerable-package audit, tests with coverage, workflow and Dockerfile linting, image scanning, CodeQL, Dependabot; images are published to `ghcr.io/jok-kis/shootsnladders-api`
 
-See the roadmap below for what comes after that.
+Next up is step 8 (insights), once the research on burnout and mental-load signals is done. See the roadmap below.
 
 ## Tech stack
 
@@ -109,8 +109,8 @@ Steps 1–11 make up version 1.0.
 4. Graph data: ratings over a date range ✓
 5. Accounts and invite codes ✓
 6. Tests ✓
-7. CI/CD + Docker ← *finishing*
-8. Cycle tracking and insights (burnout, mental load), after research
+7. CI/CD + Docker ✓
+8. Cycle tracking and insights (patterns in your own ratings, burnout and mental-load signals) ← *next, waiting on research*
 9. Frontend
 10. Daily push reminders
 11. Deployment of version 1.0 to the home server

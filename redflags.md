@@ -97,3 +97,27 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Limitation:** on the server, anyone with Docker access can read them with `docker inspect`.
 - **Possible fix:** Docker secrets (files under `/run/secrets/`), with the app reading the key from a file path.
 - **Revisit when:** step 11 (deployment).
+
+## Data Protection keys are not persisted
+
+- **Now:** ASP.NET Core registers Data Protection by default and keeps its keys inside the container (`/home/app/.aspnet/DataProtection-Keys`), so they are lost on every rebuild. The container logs a warning about it.
+- **Why:** nothing we use depends on them: no auth cookies, no antiforgery, no Identity reset tokens. Access tokens are JWTs signed with our own key, refresh tokens and codes are our own hashed values.
+- **Limitation:** anything added later that relies on Data Protection (cookie auth, Identity tokens, `IDataProtector`) would silently break after each deploy.
+- **Possible fix:** `AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo("/data/keys"))` on the data volume (and protect the keys at rest).
+- **Revisit when:** a feature starts using Data Protection.
+
+## Temporary Trivy exception for a base-image CVE
+
+- **Now:** `server/.trivyignore.yaml` ignores CVE-2026-136270 (libc6, HIGH) until 2026-12-23.
+- **Why:** it's in Microsoft's `aspnet:11.0-resolute-chiseled-extra` base image; Ubuntu has a fix but Microsoft hadn't republished the image yet. Exploiting it needs control of the container's environment variables.
+- **Limitation:** a known HIGH ships in the image until the base image is rebuilt.
+- **Possible fix:** merge the Dependabot docker PR (or rebuild) once Microsoft publishes the fixed image, then delete the entry.
+- **Revisit when:** 2026-12-23 at the latest: CI starts failing again on its own when the exception expires.
+
+## Access-token expiry can't be tested end to end
+
+- **Now:** integration tests check the issued JWT's `exp − iat` (10 minutes) instead of waiting for the server to reject an expired token.
+- **Why:** JWT validation in Microsoft.IdentityModel always reads the real system clock (its `TimeProvider` property is internal), so a `FakeTimeProvider` can't move it.
+- **Limitation:** the rejection itself is trusted library behaviour, not covered by our tests.
+- **Possible fix:** a custom `TokenValidationParameters.LifetimeValidator` that reads the injected `TimeProvider` (replaces library security code with our own, so it was rejected for now).
+- **Revisit when:** the library makes `TimeProvider` public.

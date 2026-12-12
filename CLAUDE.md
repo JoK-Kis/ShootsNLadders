@@ -47,7 +47,7 @@ Steps 1–11 are version 1.0.
 5. Accounts and invite codes
 6. Tests (xUnit) for what exists so far
 7. CI/CD + Docker: containerize the app, build and test automatically on every push (details decided in that step)
-8. Cycle tracking and insights: research first which signals and rules map to burnout and mental load
+8. Cycle tracking and insights: "cycle tracking" means patterns in the user's own ratings (weekly rhythms, streaks, recurring lows), not menstrual cycles; no new data is logged. jacob researches externally which signals and rules map to burnout and mental load; the rules are built from that research (rule-based, explainable, never presented as a diagnosis)
 9. Frontend (once the design is decided)
 10. Daily push reminders
 11. Deployment of version 1.0 to the MacBook server
@@ -126,6 +126,14 @@ Core, Infrastructure, Api, Core.Tests and Api.Tests projects exist, all listed i
 - **Lifetimes:** scoped for anything that touches the database (`AppDbContext`, `IUnitOfWork`, repositories, services). Singleton only for things with no per-request/per-user state whose dependencies are all singletons (e.g. `TimeProvider.System`, later config, HTTP clients, background jobs). Never let a singleton depend on a scoped service (captive dependency).
 - **Tests:** xUnit, as step 6 (the backend is in place). Unit tests use hand-written fakes (no mocking library) plus .NET's `FakeTimeProvider`; assertions are plain xUnit `Assert.*` (no Shouldly/FluentAssertions). xUnit v3 on Microsoft.Testing.Platform (opted in by `server/global.json`; test projects need `<OutputType>Exe</OutputType>`, no VSTest packages). Integration tests (`Api.Tests`) start the real app with `WebApplicationFactory` (`ApiFactory`): a temporary SQLite file per factory, migrated before start, and all config set in code with `UseSetting` (never the developer's `.env`; rate limits raised to 1000). A `UserFixture` class fixture registers one user per test class through the real invite + register flow; tests in a class use distinct dates. Cookies need an HTTPS client (`CreateHttpsClient()`). Real limits or a fake clock use `WithSetting`/`WithTime` (built on `WithWebHostBuilder`). JWT expiry can't be faked (the library's `TimeProvider` is internal), so tests check `exp − iat` instead.
 - **Trying the API:** no Swagger UI. Use Bruno (installed) and the VS Code REST Client extension (`.http` files, installed). Run the login request first: Bruno reads `userName` and the secret `password` from its Local environment; `entries.http` reads `API_USERNAME`/`API_PASSWORD` from the git-ignored `requests/.env` (keys in `requests/.env.example`).
+
+## Current state (handoff, 2026-12-12)
+
+- **Done:** steps 1–7. Last pushed commit `1d83290`; `main` is protected by the ruleset, so direct pushes only work through jacob's admin bypass. Default from now on: branch + pull request, merge after the checks are green (jacob may still say "push" for small housekeeping, which uses the bypass).
+- **CI:** all five checks (`lint`, `test`, `image`, `analyze (csharp)`, `analyze (actions)`) are green on `1d83290`, and `image` pushed it to GHCR as `latest` / `sha-1d83290`. GitHub's anonymous API allows only 60 requests/hour: when polling CI, wait minutes between calls.
+- **Next:** step 8 is waiting on jacob's external research into burnout and mental-load signals. When it arrives, turn each signal into concrete rules over the three ratings and the note, give options for each, then build them one at a time. Options offered for the wait (no answer yet): (A) small loose ends below, (B) an insights skeleton (`IInsightRule`, `InsightService`, `GET /api/insights`) without rules, (C) step 10 groundwork (background job host, expired-session cleanup). Recommended A, then C.
+- **Loose ends:** check that Bruno sends the `Secure` refresh cookie over `http://localhost`; the Trivy exception in `server/.trivyignore.yaml` expires 2026-12-23 (merge Dependabot's base-image PR before then); step 9 is blocked until jacob decides the design.
+- **Tooling gotchas:** VS Code may show stale analyzer errors (e.g. IDE0008 on `var`) after build-config changes; "Developer: Reload Window" fixes it, the command-line build is the source of truth. Running third-party linter containers locally (e.g. actionlint via `docker run`) may be blocked by the permission system; CI runs them anyway. GitHub job logs need a logged-in user (the `gh` CLI isn't installed), so failing CI steps are reproduced locally (e.g. Trivy against a local build).
 
 ## Known limitations
 
