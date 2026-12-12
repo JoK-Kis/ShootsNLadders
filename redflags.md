@@ -121,3 +121,11 @@ Known limitations and possible future fixes. Each item: what we chose, why, and 
 - **Limitation:** the rejection itself is trusted library behaviour, not covered by our tests.
 - **Possible fix:** a custom `TokenValidationParameters.LifetimeValidator` that reads the injected `TimeProvider` (replaces library security code with our own, so it was rejected for now).
 - **Revisit when:** the library makes `TimeProvider` public.
+
+## Direct reference to Microsoft.Bcl.Cryptography
+
+- **Now:** `Infrastructure.csproj` references `Microsoft.Bcl.Cryptography` 11.0.1 directly, although our code never uses it.
+- **Why:** `Microsoft.IdentityModel.Tokens` (up to 8.25.0) only asks for `>= 10.0.2`, and 10.0.2 has a HIGH JSON denial-of-service advisory (GHSA-jhxf-6qff-p2jg) that fails restore under our NuGet audit. The direct reference forces the fixed version.
+- **Limitation:** we pin a package we don't call; it can fall behind or outlive the reason for it.
+- **Possible fix:** remove the reference once `Microsoft.IdentityModel.Tokens` requires a fixed version (check with `dotnet nuget why src/ShootsNLadders.Infrastructure Microsoft.Bcl.Cryptography`), or move to Central Package Management with transitive pinning if more pins pile up.
+- **Revisit when:** Dependabot bumps `Microsoft.IdentityModel.JsonWebTokens`.
